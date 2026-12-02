@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Email Assistant — Prototype v0.1</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy-900: #0A1929; --navy-800: #0D2137; --navy-700: #132B4A; --navy-600: #1A3A5C;
+  --navy-500: #1E4A73; --navy-400: #2460A7; --navy-300: #3A80CC; --navy-200: #A8CEEC;
+  --navy-100: #D6E8F7; --navy-50: #EBF4FB;
+
+  --p1: #DC2626; --p1-bg: #FEF2F2;
+  --p2: #D97706; --p2-bg: #FFFBEB;
+  --p3: #2563EB; --p3-bg: #EFF6FF;
+  --p4: #7C3AED; --p4-bg: #F5F3FF;
+  --p5: #6B7280; --p5-bg: #F9FAFB;
+
+  --surface: #F4F7FB; --card: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #4A5568; --text-muted: #718096;
+  --border: #E2E8F0; --border-strong: #CBD5E0;
+  --ai-bg: #EDE9FE; --ai-fg: #6D28D9;
+  --mark: #FEF9C3;
+
+  --sidebar-w: 220px; --topbar-h: 56px;
+}
+[data-theme="dark"] {
+  --navy-50: #13253B; --navy-100: #1A3350; --navy-200: #3F6A96;
+  --p1-bg: #3B1518; --p2-bg: #3A2A10; --p3-bg: #13254A; --p4-bg: #2A1C4A; --p5-bg: #1E2630;
+  --surface: #0B1624; --card: #111F31;
+  --text-primary: #E6EDF5; --text-secondary: #B6C3D3; --text-muted: #8396AD;
+  --border: #1F3249; --border-strong: #2E4762;
+  --ai-bg: #2A1F4D; --ai-fg: #C4B5FD; --mark: #5B4A10;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--surface); color: var(--text-primary);
+  font-size: 13px; line-height: 1.5; display: flex; height: 100vh; overflow: hidden;
+}
+button, select, input, textarea { font-family: inherit; }
+
+/* ── SIDEBAR ── */
+.sidebar { width: var(--sidebar-w); background: var(--navy-900); color: white; display: flex; flex-direction: column; flex-shrink: 0; }
+.sidebar-header { padding: 16px; border-bottom: 1px solid var(--navy-700); }
+.app-logo { display: flex; align-items: center; gap: 8px; }
+.app-logo-icon { width: 30px; height: 30px; background: #2460A7; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.app-name { font-size: 13px; font-weight: 600; color: white; line-height: 1.2; }
+.app-ver { font-size: 10px; color: #A8CEEC; letter-spacing: .03em; }
+.nav-section { padding: 6px 0; border-bottom: 1px solid #0D2137; }
+.nav-label { font-size: 9px; font-weight: 700; color: #3A80CC; letter-spacing: .09em; text-transform: uppercase; padding: 8px 16px 3px; }
+.nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; cursor: pointer; color: #A8CEEC; font-size: 12.5px; border: none; background: none; width: 100%; text-align: left; position: relative; transition: background .12s; }
+.nav-item:hover { background: #0D2137; color: white; }
+.nav-item.active { background: #1A3A5C; color: white; }
+.nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #3A80CC; }
+.nav-icon { width: 15px; height: 15px; opacity: .7; flex-shrink: 0; }
+.nav-item.active .nav-icon, .nav-item:hover .nav-icon { opacity: 1; }
+.nav-badge { margin-left: auto; background: var(--p1); color: white; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 10px; min-width: 16px; text-align: center; }
+.nav-badge.amber { background: var(--p2); }
+.nav-badge:empty { display: none; }
+.sidebar-footer { margin-top: auto; padding: 12px 16px; border-top: 1px solid #0D2137; display: flex; align-items: center; gap: 8px; }
+.user-avatar { width: 28px; height: 28px; background: #2460A7; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; flex-shrink: 0; }
+.user-name { font-size: 11.5px; color: white; font-weight: 500; }
+.user-role { font-size: 10px; color: #3A80CC; }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.proto-banner { background: var(--ai-bg); color: var(--ai-fg); font-size: 11px; font-weight: 600; padding: 4px 20px; display: flex; gap: 14px; align-items: center; flex-shrink: 0; }
+.proto-banner span { opacity: .85; font-weight: 500; }
+.error-banner { background: var(--p1-bg); color: var(--p1); border-bottom: 1px solid var(--p1); font-size: 12px; padding: 7px 20px; display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+.topbar { height: var(--topbar-h); background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 10px; flex-shrink: 0; }
+.topbar-title { font-size: 15px; font-weight: 700; }
+.topbar-sub { font-size: 11.5px; color: var(--text-muted); }
+.topbar-spacer { flex: 1; }
+.refresh-info { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
+.dot.err { background: var(--p1); }
+
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: all .12s; white-space: nowrap; }
+.btn-primary { background: #1A3A5C; color: white; }
+.btn-primary:hover { background: #1E4A73; }
+.btn-secondary { background: var(--card); color: var(--text-secondary); border: 1px solid var(--border-strong); }
+.btn-secondary:hover { background: var(--surface); }
+.btn-danger { background: var(--card); color: var(--p1); border: 1px solid var(--p1); }
+.btn-sm { padding: 4px 9px; font-size: 11px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.spin { display: inline-block; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.content { flex: 1; overflow-y: auto; padding: 18px 20px; }
+
+/* ── STAT TILES ── */
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.stat-tile { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; cursor: pointer; transition: border-color .12s; }
+.stat-tile:hover { border-color: var(--navy-300); }
+.stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
+.stat-value { font-size: 26px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+.stat-value.red { color: var(--p1); } .stat-value.amber { color: var(--p2); }
+.stat-delta { font-size: 11px; color: var(--text-muted); }
+
+/* ── CARDS ── */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.card-header { padding: 11px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-title { font-size: 12.5px; font-weight: 700; }
+.card-action { margin-left: auto; font-size: 11.5px; color: var(--navy-300); cursor: pointer; }
+.card-action:hover { text-decoration: underline; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.empty { padding: 18px 16px; color: var(--text-muted); font-size: 12px; text-align: center; }
+.mb { margin-bottom: 14px; }
+
+/* ── BADGES ── */
+.pb { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+.pb-p1 { background: var(--p1-bg); color: var(--p1); border: 1px solid var(--p1); }
+.pb-p2 { background: var(--p2-bg); color: var(--p2); border: 1px solid var(--p2); }
+.pb-p3 { background: var(--p3-bg); color: var(--p3); border: 1px solid var(--p3); }
+.pb-p4 { background: var(--p4-bg); color: var(--p4); border: 1px solid var(--p4); }
+.pb-p5 { background: var(--p5-bg); color: var(--p5); border: 1px solid var(--border-strong); }
+.pb.sm { font-size: 9px; padding: 1px 4px; }
+.sb { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.sb-pending { background: #FEF9C3; color: #A16207; }
+.sb-inprogress { background: #DBEAFE; color: #1D4ED8; }
+.sb-awaiting { background: #EDE9FE; color: #6D28D9; }
+.sb-completed { background: #DCFCE7; color: #15803D; }
+.sb-overdue { background: #FEE2E2; color: #B91C1C; }
+.ai-tag { font-size: 9px; padding: 2px 6px; border-radius: 3px; background: var(--ai-bg); color: var(--ai-fg); font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
+.tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap; }
+.new-tag { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: #22c55e; color: white; font-weight: 700; }
+
+/* ── EMAIL LIST ── */
+.email-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .08s; }
+.email-item:hover { background: var(--surface); }
+.email-item.selected { background: var(--navy-50); border-left: 3px solid var(--navy-400); padding-left: 13px; }
+.email-item.filtered { opacity: .55; }
+.email-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.email-item.unread .email-dot { background: var(--navy-400); }
+.email-body { flex: 1; min-width: 0; }
+.email-meta { display: flex; align-items: center; gap: 5px; margin-bottom: 1px; }
+.email-sender { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.email-time { font-size: 10.5px; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+.email-subject { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.email-preview { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unread .email-subject { font-weight: 600; color: var(--text-primary); }
+
+/* ── FILTER BAR / CHIPS ── */
+.filter-bar { display: flex; gap: 5px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 10px; font-size: 10.5px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-strong); background: var(--card); color: var(--text-secondary); transition: all .1s; user-select: none; }
+.chip:hover { border-color: var(--navy-300); }
+.chip.on { background: #1A3A5C; color: white; border-color: #1A3A5C; }
+.chip.on-p1 { background: var(--p1); color: white; border-color: var(--p1); }
+.chip.on-p2 { background: var(--p2); color: white; border-color: var(--p2); }
+.chip.on-p3 { background: var(--p3); color: white; border-color: var(--p3); }
+.chip.on-p4 { background: var(--p4); color: white; border-color: var(--p4); }
+.chip.on-p5 { background: var(--p5); color: white; border-color: var(--p5); }
+.lbl { font-size: 11px; color: var(--text-muted); }
+.sel { padding: 4px 7px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 11.5px; color: var(--text-secondary); background: var(--card); }
+.inp { padding: 6px 9px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 12.5px; color: var(--text-primary); background: var(--card); width: 100%; }
+.inp:focus, .sel:focus { outline: 2px solid var(--navy-300); outline-offset: -1px; }
+
+/* ── SPLIT VIEW ── */
+.split-view { display: grid; grid-template-columns: 340px 1fr; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: calc(100vh - var(--topbar-h) - 64px); }
+.split-left { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.split-list { overflow-y: auto; flex: 1; }
+.split-right { overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.email-detail-subject { font-size: 15px; font-weight: 700; margin: 8px 0 10px; }
+.email-detail-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted); }
+.email-body-text { font-size: 12.5px; color: var(--text-secondary); line-height: 1.75; }
+.email-body-text p { margin-bottom: 10px; }
+.email-body-text ul { margin: 0 0 10px 18px; }
+.section-label { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: .06em; margin-bottom: 7px; display: flex; gap: 6px; align-items: center; }
+.summary-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
+.summary-row { display: flex; gap: 8px; padding: 3px 0; font-size: 12px; color: var(--text-secondary); }
+.summary-row-k { font-weight: 600; color: var(--text-primary); min-width: 110px; flex-shrink: 0; }
+.unknown { color: var(--text-muted); font-style: italic; }
+.reply-box { background: var(--navy-50); border: 1px solid var(--navy-200); border-radius: 6px; padding: 12px; }
+.reply-label { font-size: 10px; font-weight: 700; color: var(--navy-300); letter-spacing: .05em; margin-bottom: 7px; }
+.reply-text { font-size: 12px; color: var(--text-secondary); line-height: 1.65; white-space: pre-wrap; }
+.reply-edit { width: 100%; min-height: 150px; font-size: 12px; line-height: 1.6; padding: 8px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--card); color: var(--text-primary); resize: vertical; }
+.attach-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.attach { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 4px 4px 8px; font-size: 11.5px; background: var(--card); }
+.attach small { color: var(--text-muted); }
+.analysis { background: var(--surface); border: 1px dashed var(--ai-fg); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: var(--text-secondary); }
+.thread-item { display: flex; gap: 8px; padding: 6px 0; font-size: 12px; cursor: pointer; border-bottom: 1px solid var(--border); }
+.thread-item:hover { color: var(--navy-300); }
+.thread-item.current { font-weight: 600; cursor: default; }
+
+/* ── ACTION CENTRE ── */
+.action-item { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; cursor: pointer; }
+.action-item:hover { background: var(--surface); }
+.action-item.open { background: var(--surface); }
+.action-title { font-size: 12.5px; font-weight: 700; margin-bottom: 3px; }
+.action-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 5px; }
+.action-meta-i { font-size: 11px; color: var(--text-muted); }
+.action-meta-i.red { color: var(--p1); font-weight: 600; }
+.action-next { font-size: 11.5px; color: var(--text-secondary); padding: 5px 8px; background: var(--card); border-radius: 4px; border-left: 2px solid var(--navy-300); margin-top: 3px; }
+.action-item.open .action-next { background: var(--card); }
+.action-risk { font-size: 11px; color: var(--p1); margin-top: 4px; }
+.action-detail { margin-top: 10px; display: grid; gap: 10px; cursor: default; }
+.history { font-size: 11px; color: var(--text-muted); }
+.history div { padding: 1px 0; }
+.suggestion { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--ai-bg); color: var(--ai-fg); border-radius: 6px; padding: 7px 10px; font-size: 11.5px; }
+.suggestion b { font-weight: 700; }
+.suggestion .grow { flex: 1; min-width: 200px; }
+.link { color: var(--navy-300); cursor: pointer; }
+.link:hover { text-decoration: underline; }
+
+/* ── TASK BOARD ── */
+.task-board { display: grid; grid-template-columns: repeat(5, minmax(170px, 1fr)); gap: 10px; }
+.task-col { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-height: 380px; }
+.task-col-h { padding: 9px 12px; font-size: 11.5px; font-weight: 700; color: var(--text-secondary); border-bottom: 2px solid var(--border); display: flex; align-items: center; gap: 5px; }
+.task-col-h.overdue { color: var(--p1); }
+.col-count { margin-left: auto; background: var(--border); color: var(--text-muted); border-radius: 10px; padding: 1px 6px; font-size: 10px; }
+.col-count.red { background: var(--p1-bg); color: var(--p1); }
+.task-col-body { padding: 7px; display: flex; flex-direction: column; gap: 6px; flex: 1; background: var(--surface); transition: background .1s; }
+.task-col-body.drop { background: var(--navy-100); outline: 2px dashed var(--navy-300); outline-offset: -4px; }
+.task-card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; cursor: grab; }
+.task-card:hover { border-color: var(--navy-300); }
+.task-card.overdue { border-left: 3px solid var(--p1); }
+.task-card.done { opacity: .6; }
+.task-card.dragging { opacity: .35; }
+.tc-title { font-size: 11.5px; font-weight: 500; line-height: 1.4; margin-bottom: 5px; }
+.tc-meta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tc-proj { font-size: 10px; color: var(--navy-300); background: var(--navy-50); padding: 1px 5px; border-radius: 3px; }
+.tc-dl { font-size: 10px; color: var(--text-muted); }
+.tc-dl.overdue { color: var(--p1); font-weight: 600; }
+.tc-ai { font-size: 10px; color: var(--ai-fg); margin-top: 4px; }
+
+/* ── PROJECT CENTRE ── */
+.proj-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .08s; }
+.proj-item:hover, .proj-item.sel { background: var(--surface); }
+.proj-icon { width: 34px; height: 34px; border-radius: 7px; background: var(--navy-100); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.proj-name { font-size: 13px; font-weight: 700; }
+.proj-desc { font-size: 11px; color: var(--text-muted); }
+.proj-stats { display: flex; gap: 16px; margin-left: auto; }
+.proj-stat { text-align: center; min-width: 48px; }
+.proj-stat-v { font-size: 15px; font-weight: 800; }
+.proj-stat-v.red { color: var(--p1); } .proj-stat-v.amber { color: var(--p2); }
+.proj-stat-l { font-size: 10px; color: var(--text-muted); }
+.row { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── SEARCH ── */
+.search-wrap { position: relative; margin-bottom: 10px; display: flex; gap: 8px; }
+.search-input { flex: 1; padding: 11px 16px 11px 40px; border: 2px solid var(--navy-300); border-radius: 8px; font-size: 13px; outline: none; background: var(--card); color: var(--text-primary); }
+.search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; }
+.ai-box { background: var(--navy-50); border: 1px solid var(--navy-200); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+.ai-label { font-size: 10px; font-weight: 700; color: var(--navy-300); letter-spacing: .05em; margin-bottom: 7px; }
+.ai-text { font-size: 12.5px; color: var(--text-secondary); line-height: 1.7; }
+.ai-text ol { margin: 6px 0 6px 20px; }
+.ai-text li { margin-bottom: 4px; }
+.src { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; padding: 2px 7px; border-radius: 10px; border: 1px solid var(--navy-200); background: var(--card); color: var(--navy-300); cursor: pointer; margin: 2px 4px 2px 0; }
+.src:hover { border-color: var(--navy-300); }
+.result-item { padding: 10px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.result-item:hover { background: var(--surface); }
+.result-title { font-size: 12.5px; font-weight: 600; margin-bottom: 3px; }
+.result-excerpt { font-size: 11.5px; color: var(--text-secondary); }
+mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+.result-meta { display: flex; gap: 8px; margin-top: 4px; font-size: 10.5px; color: var(--text-muted); align-items: center; }
+
+/* ── REPORTS ── */
+.report-preview { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px 28px; max-width: 760px; }
+.report-h { border-bottom: 2px solid var(--text-primary); padding-bottom: 10px; margin-bottom: 16px; }
+.report-title { font-size: 17px; font-weight: 800; }
+.report-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.report-ai-tag { font-size: 9px; font-weight: 700; color: var(--ai-fg); letter-spacing: .05em; margin-top: 5px; }
+.report-sec { margin-bottom: 18px; }
+.report-sec-h { font-size: 12.5px; font-weight: 700; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+.report-li { display: flex; gap: 8px; font-size: 12.5px; color: var(--text-secondary); padding: 3px 0; }
+.report-li::before { content: '•'; color: var(--navy-300); flex-shrink: 0; }
+.report-ref { font-size: 10.5px; color: var(--text-muted); }
+
+/* ── SETTINGS ── */
+.setting-row { display: flex; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--border); gap: 12px; }
+.setting-row:last-child { border-bottom: none; }
+.setting-label { flex: 1; min-width: 0; }
+.setting-label-t { font-size: 12.5px; font-weight: 500; }
+.setting-label-d { font-size: 11px; color: var(--text-muted); }
+.toggle { width: 36px; height: 20px; border-radius: 10px; background: var(--navy-400); position: relative; flex-shrink: 0; cursor: pointer; border: none; }
+.toggle::after { content: ''; position: absolute; width: 16px; height: 16px; background: white; border-radius: 50%; top: 2px; right: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: all .12s; }
+.toggle.off { background: var(--border-strong); }
+.toggle.off::after { right: 18px; }
+.warn { font-size: 11px; color: var(--p2); padding: 0 16px 10px; }
+
+/* ── ISSUES / SUMMARY / NOTIFS ── */
+.issue-item { display: flex; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); align-items: flex-start; cursor: pointer; }
+.issue-item:hover { background: var(--surface); }
+.issue-num { width: 20px; height: 20px; border-radius: 50%; background: #1A3A5C; color: white; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.issue-title { font-size: 12.5px; font-weight: 700; margin-bottom: 2px; }
+.issue-desc { font-size: 11.5px; color: var(--text-secondary); }
+.issue-tags { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+.mgmt-sum { padding: 14px 16px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.75; }
+.mgmt-sum p { margin-bottom: 9px; }
+.notif-row { display: flex; gap: 10px; padding: 9px 16px; border-bottom: 1px solid var(--border); align-items: center; cursor: pointer; }
+.notif-row:hover { background: var(--surface); }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.notif-text { flex: 1; font-size: 12px; color: var(--text-secondary); }
+.notif-time { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+
+/* ── MODAL / TOAST ── */
+.modal-back { position: fixed; inset: 0; background: rgba(10,25,41,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal { background: var(--card); border-radius: 10px; width: min(560px, 92vw); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+.modal-h { padding: 14px 18px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 14px; display: flex; align-items: center; }
+.modal-h .x { margin-left: auto; cursor: pointer; color: var(--text-muted); font-size: 18px; background: none; border: none; }
+.modal-b { padding: 16px 18px; overflow-y: auto; display: grid; gap: 12px; }
+.modal-f { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+.field label { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+.field .hint { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.toasts { position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 60; }
+.toast { background: #0A1929; color: white; padding: 10px 14px; border-radius: 8px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: 360px; border-left: 4px solid #3A80CC; animation: tin .2s ease-out; }
+.toast.p1 { border-left-color: var(--p1); }
+.toast.ok { border-left-color: #22c55e; }
+.toast.err { border-left-color: var(--p1); }
+@keyframes tin { from { transform: translateY(8px); opacity: 0; } }
+table.simple { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.simple th { text-align: left; font-size: 10.5px; color: var(--text-muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+table.simple td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+
+@media (max-width: 1100px) {
+  .two-col { grid-template-columns: 1fr; }
+  .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .split-view { grid-template-columns: 280px 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="app-logo">
+      <div class="app-logo-icon">📧</div>
+      <div><div class="app-name">Email Assistant</div><div class="app-ver">Prototype v0.1</div></div>
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <button class="nav-item" data-nav="dashboard" onclick="go('dashboard')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v5H2V2zm0 7h5v5H2V9zm7-7h5v5H9V2zm0 7h5v5H9V9z"/></svg>
+      Dashboard <span class="nav-badge" id="badge-dashboard"></span>
+    </button>
+    <button class="nav-item" data-nav="reader" onclick="go('reader')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M14 3H2a1 1 0 00-1 1v8a1 1 0 001 1h12a1 1 0 001-1V4a1 1 0 00-1-1zm0 1v.5l-6 3.75L2 4.5V4h12zm0 8H2V5.75l6 3.75 6-3.75V12z"/></svg>
+      Email Reader <span class="nav-badge amber" id="badge-reader"></span>
+    </button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Work</div>
+    <button class="nav-item" data-nav="actions" onclick="go('actions')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M13 1H3a1 1 0 00-1 1v12a1 1 0 001 1h10a1 1 0 001-1V2a1 1 0 00-1-1zm-1 12H4V3h8v10zM6 5h4v1H6zm0 2h4v1H6zm0 2h2v1H6z"/></svg>
+      Action Centre <span class="nav-badge" id="badge-actions"></span>
+    </button>
+    <button class="nav-item" data-nav="board" onclick="go('board')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h4v4H2V2zm0 5h4v4H2V7zm0 5h4v2H2v-2zm5-10h4v4H7V2zm0 5h4v4H7V7zm0 5h4v2H7v-2zm5-10h2v4h-2V2zm0 5h2v4h-2V7zm0 5h2v2h-2v-2z"/></svg>
+      Task Board <span class="nav-badge amber" id="badge-board"></span>
+    </button>
+    <button class="nav-item" data-nav="projects" onclick="go('projects')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M14 2H8.5L7 1H2a1 1 0 00-1 1v11a1 1 0 001 1h12a1 1 0 001-1V3a1 1 0 00-1-1z"/></svg>
+      Project Centre
+    </button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Tools</div>
+    <button class="nav-item" data-nav="search" onclick="go('search')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 10-1.397 1.398l3.85 3.85a1 1 0 001.415-1.414l-3.868-3.834zm-5.242 1.656a5.5 5.5 0 110-11 5.5 5.5 0 010 11z"/></svg>
+      Search / AI
+    </button>
+    <button class="nav-item" data-nav="reports" onclick="go('reports')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M14 2H2a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1V3a1 1 0 00-1-1zm0 11H2V3h12v10zM4 7h8v1H4zm0 2h8v1H4zm0-4h4v1H4z"/></svg>
+      Reports
+    </button>
+    <button class="nav-item" data-nav="settings" onclick="go('settings')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4.754a3.246 3.246 0 100 6.492 3.246 3.246 0 000-6.492zM5.754 8a2.246 2.246 0 114.492 0 2.246 2.246 0 01-4.492 0z"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 01-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 01-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 01.52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 011.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 011.255-.52l.292.16c1.64.892 3.433-.902 2.54-2.541l-.159-.292a.873.873 0 01.52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 01-.52-1.255l.16-.292c.892-1.64-.901-3.433-2.541-2.54l-.292.159a.873.873 0 01-1.255-.52l-.094-.319z"/></svg>
+      Settings
+    </button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">ML</div>
+    <div><div class="user-name">Malvin L.</div><div class="user-role">Senior Data Engineer</div></div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="proto-banner">⚠ PROTOTYPE <span>Fictional sample emails only · AI output is simulated · No mailbox connection, no credentials requested · Nothing is ever sent</span></div>
+  <div id="error-banner"></div>
+  <div class="topbar">
+    <div><div class="topbar-title" id="tb-title"></div><div class="topbar-sub" id="tb-sub"></div></div>
+    <div class="topbar-spacer"></div>
+    <div class="refresh-info" id="refresh-info"></div>
+    <button class="btn btn-secondary btn-sm" id="btn-refresh" onclick="refresh(true)">↻ Refresh</button>
+    <button class="btn btn-primary btn-sm" id="tb-action"></button>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div id="modal-root"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   SIMULATED CLOCK — the prototype is pinned to Wed 2 Dec 2026, 14:45
+   and advances in real time from page load.
+   ════════════════════════════════════════════════════════════════ */
+const SIM_START = new Date(2026, 11, 2, 14, 45, 0).getTime();
+const LOADED_AT = Date.now();
+const now = () => new Date(SIM_START + (Date.now() - LOADED_AT));
+const STORE_KEY = 'pea-prototype-v1';
+
+/* ════════════════════════════════════════════════════════════════
+   FICTIONAL SEED DATA
+   ════════════════════════════════════════════════════════════════ */
+const ME = 'malvin.lim@nlb.example';
+
+function seed() {
+  const emails = [
+    { id:'e1', p:1, from:'Sam Lee', fromEmail:'sam.lee@nlb.example', at:'2026-12-02T14:32', project:'dmp', thread:'t-contract', unread:true,
+      subject:'URGENT: DMP Vendor Contract — Sign-off needed today',
+      preview:'Please review TechCorp SLA before 17:00 — legal has cleared the revised contract…',
+      body:['Hi Malvin,','Legal has cleared the revised contract — the only outstanding item is your sign-off on the SLA terms in clause 4.2 (uptime guarantee and incident response). IT Security has reviewed and given conditional approval pending your decision on the 99.5% vs 99.9% uptime option.','Please confirm by <strong>17:00 today</strong> so we can get this executed before the vendor\'s offer expires on Friday. I\'ve attached contract v3 and the IT Security conditional approval memo.','Let me know if you need a quick call.<br>Sam'],
+      attachments:[{name:'TechCorp_Contract_v3.docx', size:'412 KB', analysis:'Clause 4.2 offers two tiers: 99.5% uptime (S$182k/yr) or 99.9% uptime (S$214k/yr, +17.6%). Incident response: 1 h for Sev-1 in both tiers. Service credits capped at 10% of monthly fee. No changes to termination clauses since v2.'},
+                   {name:'IT_Security_Conditional_Approval.pdf', size:'188 KB', analysis:'Approval is conditional on (1) vendor completing the annual penetration test before go-live and (2) data residency in Singapore region. Neither condition depends on the uptime tier chosen.'}],
+      prioritySource:'Sender rule “Manager emails” + keyword “URGENT” → P1',
+      ai:{ summary:'Legal has cleared contract v3. Only your sign-off on SLA clause 4.2 (99.5% vs 99.9% uptime) remains; IT Security has conditionally approved.',
+           action:'Review and approve TechCorp SLA clause 4.2 before 17:00 today', deadline:'2026-12-02T17:00',
+           risk:'Vendor offer expires Friday — DMP Q1 2027 go-live at risk', next:'Check clause 4.2, confirm IT Security conditions, reply to Sam with decision' },
+      reply:'Hi Sam,\n\nThank you — I have reviewed clause 4.2. I am confirming the 99.9% uptime SLA option, which aligns with our DMP service requirements. Please proceed with execution.\n\nI will coordinate with IT Security on the remaining conditions. Let me know if anything further is needed from my side.\n\nRegards,\nMalvin' },
+
+    { id:'e2', p:1, from:'IT Security Team', fromEmail:'itsecurity@nlb.example', at:'2026-12-02T13:15', project:'audit', thread:'t-audit', unread:true,
+      subject:'Q4 Audit: Encryption compliance gap — Action required',
+      preview:'Our review has identified a gap in AES-256 enforcement on two DMP staging databases…',
+      body:['Hi Malvin,','As part of the Q4 system audit we have identified a gap in AES-256 encryption-at-rest enforcement on two DMP staging databases (dmp-stg-02 and dmp-stg-05). Policy SEC-07 requires enforcement on all environments holding production-derived data.','We need your <strong>decision before the audit checkpoint on Thursday 3 Dec, 12:00</strong>:','<ul><li>(a) Full enforcement now — approx. 4 h staging downtime; or</li><li>(b) Phased rollout with a documented exception until 18 Dec.</li></ul>','Assessment attached.<br>Regards,<br>Daniel Ong, IT Security'],
+      attachments:[{name:'Encryption_Gap_Assessment.xlsx', size:'96 KB', analysis:'2 of 14 databases non-compliant. Both are staging. Estimated effort: option (a) 4 h downtime, 1 engineer-day; option (b) 3 engineer-days across two sprints plus exception paperwork. No production exposure identified.'}],
+      prioritySource:'Keyword “Action required” + audit deadline → P1',
+      ai:{ summary:'Audit found AES-256 encryption gap on two DMP staging databases. A decision between full enforcement now or a phased rollout is needed before Thursday\'s audit checkpoint.',
+           action:'Decide encryption compliance approach (full vs phased)', deadline:'2026-12-03T12:00',
+           risk:'Audit non-compliance finding; potential policy breach recorded', next:'Review assessment, choose option (a) or (b), reply to IT Security before Thursday 12:00' },
+      reply:'Hi Daniel,\n\nThanks for the assessment. Given there is no production exposure, I propose option (a) — full enforcement now — scheduled for tonight\'s maintenance window to minimise disruption. Please confirm this satisfies the audit checkpoint.\n\nRegards,\nMalvin' },
+
+    { id:'e3', p:1, from:'John Wong (CIO)', fromEmail:'john.wong@nlb.example', at:'2026-12-02T11:50', project:'portal', thread:'t-cio', unread:true,
+      subject:'NLB Portal: Go-live date OVERDUE — escalation',
+      preview:'I was promised a confirmed go-live date by Monday. I still don\'t have it…',
+      body:['Malvin,','I was promised a confirmed go-live date for the NLB Data Portal by Monday 30 Nov. I still don\'t have it. The Director is asking me for an update at tomorrow\'s EXCO.','Please send me the confirmed date and any residual risks <strong>today</strong>.','John'],
+      attachments:[], prioritySource:'Sender rule “CIO / Director escalations” → P1',
+      ai:{ summary:'CIO escalation: the go-live date you committed to provide by Mon 30 Nov is overdue. He needs it plus residual risks today for tomorrow\'s EXCO.',
+           action:'Confirm NLB Data Portal go-live date and residual risks to CIO', deadline:'2026-11-30T18:00',
+           risk:'Escalation to Director at EXCO tomorrow; public service commitment missed', next:'Get UAT status from Dev Team; reply to CIO with confirmed date today' },
+      reply:'Hi John,\n\nApologies for the delay. The Dev Team is closing the last two UAT defects. I will send you the confirmed go-live date and residual risks by 17:00 today so you have it ahead of EXCO.\n\nRegards,\nMalvin' },
+
+    { id:'e4', p:2, from:'Finance Dept', fromEmail:'finance@nlb.example', at:'2026-12-02T11:08', project:'budget', thread:'t-fin', unread:false,
+      subject:'FY2027 Budget Submission — Final figures by Thu',
+      preview:'Please ensure your team\'s budget figures are submitted via the CorpFinance portal…',
+      body:['Dear budget holders,','Final FY2027 figures must be entered in the CorpFinance portal by <strong>Friday 4 Dec</strong>. To allow consolidation, please send confirmed team figures to your Finance partner by <strong>Thursday 3 Dec, 17:00</strong>.','The template is attached. Contact your Finance partner for queries.','Finance Department'],
+      attachments:[{name:'FY2027_Budget_Template.xlsx', size:'64 KB', analysis:'Template has 4 sections: manpower, cloud & infrastructure, contractors, training. Contractor line requires quarter-by-quarter breakdown. Variance > 10% vs FY2026 needs a justification note.'}],
+      prioritySource:'Deadline within 48 h → P2',
+      ai:{ summary:'Finance needs confirmed FY2027 team figures by Thu 3 Dec 17:00; portal entry closes Fri 4 Dec.',
+           action:'Submit FY2027 AES team budget figures to Finance', deadline:'2026-12-03T17:00',
+           risk:'Team budget defaults to FY2026 baseline; cloud increase not funded', next:'Confirm cost projections with Sam; send figures to Finance partner' },
+      reply:null },
+
+    { id:'e5', p:2, from:'TechCorp Support', fromEmail:'support@techcorp.example', at:'2026-12-02T10:30', project:'dmp', thread:'t-contract', unread:false,
+      subject:'Contract v3 — Revised SLA terms attached',
+      preview:'Please find the revised terms following Monday\'s discussion…',
+      body:['Dear Malvin,','Please find the revised terms following Monday\'s discussion. Clause 4.2 now offers both uptime tiers as requested. Our offer remains valid until Friday 4 Dec.','Kind regards,<br>TechCorp Account Team'],
+      attachments:[{name:'TechCorp_SLA_Revisions.pdf', size:'240 KB', analysis:'Redline of v2 → v3: clause 4.2 split into two tiers; clause 7.1 service credits raised from 5% to 10%; clause 9 unchanged.'},{name:'TechCorp_Logo_Pack.zip', size:'2.1 MB', analysis:null}],
+      prioritySource:'Related to P1 thread → P2',
+      ai:{ summary:'Vendor sent contract v3 with both uptime tiers in clause 4.2. Offer valid until Fri 4 Dec. Approval is routed via Sam Lee.',
+           action:null, deadline:null, risk:null, next:'No separate action — feeds into the clause 4.2 decision' },
+      reply:null },
+
+    { id:'e6', p:2, from:'NLB Procurement', fromEmail:'procurement@nlb.example', at:'2026-12-02T09:45', project:'dmp', thread:'t-ds', unread:false,
+      subject:'DataStream Quote Request — 3 days overdue',
+      preview:'Our records show the vendor has not responded to the RFQ…',
+      body:['Hi Malvin,','Our records show DataStream Pte Ltd has not responded to RFQ-2026-118 (DMP storage expansion), issued 20 Nov with a response date of 27 Nov. Your chaser of 27 Nov is noted.','Do you want us to set a final deadline, or proceed with the two quotes already received?','Procurement'],
+      attachments:[], prioritySource:'Overdue vendor follow-up → P2',
+      ai:{ summary:'DataStream has not responded to RFQ-2026-118 (due 27 Nov). Procurement asks whether to set a final deadline or proceed with two quotes.',
+           action:'Follow up DataStream quote — set final deadline or proceed', deadline:'2026-11-27T17:00',
+           risk:'Storage expansion procurement slips into January', next:'Send final 24 h chaser to DataStream; CC Procurement' },
+      reply:'Hi team,\n\nPlease issue DataStream a final deadline of 17:00 tomorrow (Thu 3 Dec). If no response is received, we will proceed with the two quotes already received.\n\nThanks,\nMalvin' },
+
+    { id:'e7', p:3, from:'Priya Nair (Dev Team)', fromEmail:'priya.nair@nlb.example', at:'2026-12-02T09:20', project:'dmp', thread:'t-sprint', unread:false,
+      subject:'DMP Sprint 14 — Daily standup notes',
+      preview:'Completed: data ingestion pipeline fix, schema migration…',
+      body:['Hi all,','<ul><li><strong>Completed:</strong> data ingestion pipeline fix; schema migration dry-run</li><li><strong>In progress:</strong> metadata API pagination</li><li><strong>Blocker:</strong> schema migration fails on tables > 50M rows — needs a decision on batching approach</li></ul>','Sprint review is Friday 4 Dec, 10:00.','Priya'],
+      attachments:[], prioritySource:'Learned preference “standup notes” → P3',
+      ai:{ summary:'Sprint 14 on track except a schema-migration blocker on large tables. Sprint review Fri 4 Dec 10:00.',
+           action:'Review Sprint 14 notes; flag migration blocker for sprint review', deadline:'2026-12-04T10:00',
+           risk:'Migration blocker carries into Sprint 15', next:'Acknowledge notes; add batching decision to Friday agenda' },
+      reply:'Hi Priya,\n\nThanks for the update. Let\'s put the migration batching approach on Friday\'s sprint review agenda — please bring two options with estimates.\n\nMalvin' },
+
+    { id:'e8', p:3, from:'HR', fromEmail:'hr@nlb.example', at:'2026-12-02T08:55', project:null, thread:'t-hr', unread:false,
+      subject:'Annual Leave Calendar 2027 — Submission open',
+      preview:'The 2027 leave calendar is now open for submissions…',
+      body:['Dear colleagues,','The 2027 leave calendar is now open. Please submit your planned leave by <strong>Friday 11 Dec</strong> to help managers plan coverage.','HR'],
+      attachments:[], prioritySource:'Routine action → P3',
+      ai:{ summary:'2027 leave planning open; submit by Fri 11 Dec.', action:'Submit 2027 annual leave preferences to HR', deadline:'2026-12-11T23:59', risk:null, next:'Enter planned leave in the HR portal' },
+      reply:null },
+
+    { id:'e9', p:5, from:'Staff Comms', fromEmail:'comms@nlb.example', at:'2026-12-02T08:30', project:null, thread:'t-bull', unread:false, cc:true,
+      subject:'Staff Bulletin — December 2026',
+      preview:'This month: year-end events, CEO message, library news…',
+      body:['This month: year-end events, a message from the CEO, and library news from around the network.'],
+      attachments:[], prioritySource:'Learned preference (sender) → P5',
+      ai:{ summary:'Monthly staff bulletin. No personal action.', action:null, deadline:null, risk:null, next:null }, reply:null },
+
+    { id:'e10', p:4, from:'Priya Nair (Dev Team)', fromEmail:'priya.nair@nlb.example', at:'2026-12-02T07:50', project:'portal', thread:'t-portal', unread:false,
+      subject:'Re: NLB Portal deployment readiness',
+      preview:'UAT is 90% complete; two accessibility defects remaining…',
+      body:['Hi Malvin,','UAT is 90% complete; two accessibility defects remain. We expect to confirm a go-live date once they are retested — hopefully later today. Will update you.','Priya'],
+      attachments:[], prioritySource:'Awaiting response thread → P4',
+      ai:{ summary:'Dev Team will confirm go-live date after retesting two accessibility defects. No date committed yet.',
+           action:'Awaiting go-live date from Dev Team', deadline:null, risk:'Blocks the CIO reply', next:'Chase Priya by 15:30 if no update' },
+      reply:null },
+
+    { id:'e11', p:3, from:'Sam Lee', fromEmail:'sam.lee@nlb.example', at:'2026-12-02T07:40', project:'budget', thread:'t-budget', unread:false,
+      subject:'Re: FY2027 draft cost estimates',
+      preview:'Draft looks fine. Two questions: cloud spend +12% and contractor line…',
+      body:['Thanks Malvin — draft looks fine. Two questions:','<ul><li>Can we justify the extra cloud spend (+12%)?</li><li>Is the contractor line confirmed for Q2?</li></ul>','Let\'s settle these before Finance\'s Thursday deadline.','Sam'],
+      attachments:[], prioritySource:'Learned preference “cost estimates” → P3',
+      ai:{ summary:'Sam approved the draft in principle but asks for justification of +12% cloud spend and confirmation of the Q2 contractor line.',
+           action:'Answer Sam\'s questions on FY2027 cost estimates', deadline:null, risk:'Delays the Thursday Finance submission', next:'Send cloud growth rationale and contractor confirmation to Sam' },
+      reply:'Hi Sam,\n\n1) Cloud +12%: driven by DMP storage expansion (≈8%) and audit logging retention (≈4%). Breakdown attached in the template.\n2) Contractor Q2: confirmed — two data engineers, Apr–Jun.\n\nI\'ll submit to Finance by Thursday 17:00 unless you have further comments.\n\nMalvin' },
+
+    { id:'e12', p:5, from:'Data Governance Office', fromEmail:'dgo@nlb.example', at:'2026-12-02T07:15', project:null, thread:'t-dgc', unread:false, cc:true,
+      subject:'FYI: Data Governance Council minutes — 1 Dec',
+      preview:'Minutes and slides from yesterday\'s council meeting…',
+      body:['Dear all,','Please find the minutes and slides from yesterday\'s Data Governance Council meeting. No actions were assigned to AES.','DGO Secretariat'],
+      attachments:[{name:'DGC_Minutes_1Dec.pdf', size:'120 KB', analysis:'Decisions: new data classification labels effective 1 Feb 2027; retention policy review deferred to Q1. No actions assigned to AES team.'},{name:'Council_Slides.pptx', size:'3.4 MB', analysis:'12 slides. Slide 7 covers data classification label changes (Restricted → Confidential-Sensitive).'}],
+      prioritySource:'CC only, informational → P5',
+      ai:{ summary:'Council minutes for information. No actions assigned to AES.', action:null, deadline:null, risk:null, next:null }, reply:null },
+
+    /* earlier emails (outstanding / context) */
+    { id:'e13', p:2, from:'John Wong (CIO)', fromEmail:'john.wong@nlb.example', at:'2026-11-25T09:10', project:'portal', thread:'t-cio', unread:false,
+      subject:'NLB Data Portal — please confirm go-live date by Mon 30 Nov',
+      preview:'Could you confirm the go-live date by Monday so I can brief EXCO…',
+      body:['Malvin,','Could you confirm the go-live date for the Data Portal by Monday 30 Nov so I can brief EXCO?','Thanks, John'],
+      attachments:[], prioritySource:'Sender rule “CIO” → P2', ai:{ summary:'CIO requests go-live date by Mon 30 Nov.', action:'Confirm go-live date to CIO', deadline:'2026-11-30T18:00', risk:null, next:null }, reply:null },
+    { id:'e14', p:3, from:'IT Security Team', fromEmail:'itsecurity@nlb.example', at:'2026-12-01T10:05', project:'audit', thread:'t-audit', unread:false,
+      subject:'Q4 Audit scope — confirmed',
+      preview:'Thanks for confirming the scope. Fieldwork starts today…',
+      body:['Hi Malvin,','Thanks for confirming the scope. Fieldwork starts today and covers DMP and the Data Portal.','Daniel'],
+      attachments:[], prioritySource:'Routine → P3', ai:{ summary:'Audit scope confirmed; fieldwork started 1 Dec.', action:null, deadline:null, risk:null, next:null }, reply:null },
+    { id:'e15', p:4, from:'Kevin Tan (DataStream)', fromEmail:'kevin.tan@datastream.example', at:'2026-11-21T16:20', project:'dmp', thread:'t-ds', unread:false,
+      subject:'RFQ-2026-118 received — will revert',
+      preview:'We acknowledge receipt of RFQ-2026-118 and will revert by 27 Nov…',
+      body:['Dear Malvin,','We acknowledge receipt of RFQ-2026-118 and will revert with our quotation by 27 Nov.','Kevin Tan, DataStream Pte Ltd'],
+      attachments:[], prioritySource:'Vendor acknowledgement → P4', ai:{ summary:'Vendor acknowledged RFQ; promised quote by 27 Nov.', action:null, deadline:null, risk:null, next:null }, reply:null },
+    { id:'e16', p:3, from:'Sam Lee', fromEmail:'sam.lee@nlb.example', at:'2026-11-30T09:00', project:'dmp', thread:'t-contract', unread:false,
+      subject:'TechCorp contract v2 — your comments',
+      preview:'Thanks for the comments on v2; passed them to legal…',
+      body:['Thanks for the comments on v2 — passed them to legal and TechCorp. Expect v3 midweek.','Sam'],
+      attachments:[], prioritySource:'Routine → P3', ai:{ summary:'Your v2 comments forwarded to legal and vendor.', action:null, deadline:null, risk:null, next:null }, reply:null },
+
+    /* filtered out (newsletter / spam / duplicate) */
+    { id:'f1', p:5, from:'TechWeekly', fromEmail:'digest@techweekly.example', at:'2026-12-02T06:00', project:null, thread:'t-f1', unread:false, filtered:'newsletter',
+      subject:'TechWeekly Digest — AI in the public sector', preview:'This week: five ways agencies are using AI…', body:['Newsletter content.'], attachments:[], prioritySource:'Newsletter filter', ai:{summary:'Newsletter.',action:null,deadline:null,risk:null,next:null}, reply:null },
+    { id:'f2', p:1, from:'Sam Lee', fromEmail:'sam.lee@nlb.example', at:'2026-12-02T14:33', project:'dmp', thread:'t-contract', unread:false, filtered:'duplicate',
+      subject:'RE: URGENT: DMP Vendor Contract — Sign-off needed today', preview:'(Resent) Please review TechCorp SLA before 17:00…', body:['Resent copy of the 14:32 message — identical content. No new information.'], attachments:[], prioritySource:'Duplicate of 14:32 message', ai:{summary:'Duplicate — no new information.',action:null,deadline:null,risk:null,next:null}, reply:null },
+    { id:'f3', p:5, from:'IT-Helpdesk', fromEmail:'helpdesk@m4il-verify.example', at:'2026-12-02T05:12', project:null, thread:'t-f3', unread:false, filtered:'spam',
+      subject:'Your mailbox storage is full — verify now', preview:'Click here to keep receiving email…', body:['Suspected phishing. Links removed.'], attachments:[], prioritySource:'Spam filter', ai:{summary:'Suspected phishing.',action:null,deadline:null,risk:null,next:null}, reply:null },
+  ];
+
+  const A = (o) => Object.assign({ manual:false, history:[], completedAt:null, awaitingSince:null, source:'email' }, o);
+  const actions = [
+    A({ id:'a1', emailId:'e1', p:1, project:'dmp', type:'approval', status:'Pending', title:'Approve DMP vendor contract — TechCorp SLA clause 4.2', short:'DMP vendor approval', deadline:'2026-12-02T17:00', received:'2026-12-02T14:32',
+        history:[{t:'2026-12-02T14:33', text:'Created from email (AI suggestion)'}] }),
+    A({ id:'a2', emailId:'e2', p:1, project:'audit', type:'decision', status:'In Progress', title:'Decide on encryption compliance approach — Q4 Audit', short:'encryption compliance decision', deadline:'2026-12-03T12:00', received:'2026-12-02T13:15',
+        history:[{t:'2026-12-02T13:16', text:'Created from email (AI suggestion)'},{t:'2026-12-02T13:40', text:'Status → In Progress (you)'}], manual:true }),
+    A({ id:'a3', emailId:'e3', p:1, project:'portal', type:'commitment', status:'Overdue', title:'Confirm NLB Data Portal go-live date — escalated by CIO', short:'Portal go-live date for the CIO', deadline:'2026-11-30T18:00', received:'2026-11-25T09:10',
+        history:[{t:'2026-11-25T09:11', text:'Created from email “confirm go-live date by Mon 30 Nov”'},{t:'2026-11-30T18:00', text:'Automatically marked Overdue — deadline passed'},{t:'2026-12-02T11:51', text:'Escalated to P1 — CIO follow-up received'}] }),
+    A({ id:'a4', emailId:'e4', p:2, project:'budget', type:'commitment', status:'Pending', title:'Submit FY2027 AES team budget figures to Finance', short:'FY2027 budget figures', deadline:'2026-12-03T17:00', received:'2026-12-02T11:08',
+        history:[{t:'2026-12-02T11:09', text:'Created from email (AI suggestion)'}] }),
+    A({ id:'a5', emailId:'e6', p:2, project:'dmp', type:'followup', status:'Awaiting Response', title:'Follow up DataStream Pte Ltd — vendor quote overdue', short:'DataStream vendor quote', deadline:'2026-11-27T17:00', received:'2026-11-21T16:20', awaitingSince:'2026-11-27T17:30',
+        history:[{t:'2026-11-27T17:30', text:'Chaser sent (outside app) — status → Awaiting Response (you)'},{t:'2026-12-02T09:46', text:'Linked new Procurement email (same thread)'}], manual:true }),
+    A({ id:'a6', emailId:'e7', p:3, project:'dmp', type:'routine', status:'In Progress', title:'Review DMP Sprint 14 notes — flag migration blocker for review', short:'Sprint 14 review prep', deadline:'2026-12-04T10:00', received:'2026-12-02T09:20',
+        history:[{t:'2026-12-02T09:21', text:'Created from email (AI suggestion)'}], manual:true }),
+    A({ id:'a7', emailId:'e8', p:3, project:null, type:'routine', status:'Pending', title:'Submit 2027 annual leave preferences to HR', short:'leave calendar', deadline:'2026-12-11T23:59', received:'2026-12-02T08:55',
+        history:[{t:'2026-12-02T08:56', text:'Created from email (AI suggestion)'}] }),
+    A({ id:'a8', emailId:'e10', p:4, project:'portal', type:'followup', status:'Awaiting Response', title:'Awaiting go-live date from Dev Team (Priya Nair)', short:'go-live date from Dev Team', deadline:null, received:'2026-12-02T07:50', awaitingSince:'2026-12-01T16:00',
+        history:[{t:'2026-12-01T16:00', text:'You asked Dev Team for readiness status (outside app)'},{t:'2026-12-02T07:51', text:'Reply received — no date yet; kept Awaiting Response'}] }),
+    A({ id:'a9', emailId:'e11', p:3, project:'budget', type:'routine', status:'Pending', title:'Answer Sam\'s questions on FY2027 cost estimates', short:'Sam\'s budget questions', deadline:null, received:'2026-12-02T07:40',
+        history:[{t:'2026-12-02T07:41', text:'Created from email (AI suggestion) — no explicit deadline in email'}] }),
+    A({ id:'c1', emailId:'e16', p:3, project:'dmp', type:'routine', status:'Completed', title:'Review TechCorp contract v2 and provide comments', short:'contract v2 comments', deadline:'2026-11-30T12:00', received:'2026-11-26T10:00', completedAt:'2026-11-30T08:40',
+        history:[{t:'2026-11-30T09:01', text:'Status → Completed (AI suggestion accepted: Sam confirmed receipt)'}] }),
+    A({ id:'c2', emailId:'e14', p:3, project:'audit', type:'routine', status:'Completed', title:'Confirm Q4 audit scope with IT Security', short:'audit scope', deadline:'2026-12-01T12:00', received:'2026-11-27T11:00', completedAt:'2026-12-01T10:05',
+        history:[{t:'2026-12-01T10:06', text:'Status → Completed (AI suggestion accepted)'}] }),
+    A({ id:'c3', emailId:null, source:'manual', p:3, project:'budget', type:'routine', status:'Completed', title:'Prepare AES team FY2027 draft cost estimates', short:'draft cost estimates', deadline:'2026-12-01T18:00', received:'2026-11-28T09:00', completedAt:'2026-12-01T17:20',
+        summary:'Draft cost estimates prepared and sent to Sam.', personal:'Prepare draft estimates', next:null, risk:null,
+        history:[{t:'2026-11-28T09:00', text:'Created manually'},{t:'2026-12-01T17:20', text:'Status → Completed (you — completed outside email)'}], manual:true }),
+  ];
+
+  const projects = [
+    { id:'dmp', name:'DMP Infrastructure', icon:'🔧', desc:'Data Management Platform — vendor, dev team, procurement' },
+    { id:'portal', name:'NLB Data Portal', icon:'🌐', desc:'Public-facing library data portal — go-live coordination' },
+    { id:'audit', name:'Q4 System Audit', icon:'🔐', desc:'IT Security & compliance audit — Dec 2026' },
+    { id:'budget', name:'Annual Budget Review', icon:'💰', desc:'FY2027 AES team budget — Finance submission' },
+  ];
+
+  const rules = [
+    { id:'r1', builtin:true, name:'Manager emails', desc:'Emails from Sam Lee are classified at least P2', kind:'sender', match:'Sam Lee', mode:'atLeast', p:2, on:true },
+    { id:'r2', builtin:true, name:'CIO / Director escalations', desc:'Emails from the CIO or Directors are P1', kind:'sender', match:'CIO, Director', mode:'set', p:1, on:true },
+    { id:'r3', builtin:true, name:'Deadline keyword detection', desc:'“urgent”, “by EOD”, “decision needed” raise priority one level', kind:'keyword', match:'urgent, by EOD, decision needed', mode:'escalate', p:null, on:true },
+    { id:'r4', builtin:true, name:'Newsletter filtering', desc:'Hide subscription and bulk emails from the reader', kind:'newsletter', match:'', mode:'filter', p:null, on:true },
+    { id:'r5', builtin:false, name:'Custom: project keyword', desc:'', kind:'keyword', match:'go-live', mode:'atLeast', p:2, on:true },
+  ];
+
+  const learned = [
+    { id:'l1', kind:'Sender priority', match:'Staff Comms', value:'P5', basis:'3 manual corrections' },
+    { id:'l2', kind:'Keyword priority', match:'standup notes', value:'P3', basis:'2 manual corrections' },
+    { id:'l3', kind:'Keyword priority', match:'cost estimates', value:'P3', basis:'1 manual correction' },
+  ];
+
+  return {
+    v: 1, emails, actions, projects, rules, learned,
+    suggestions: [], queueIdx: 0, lastRefresh: new Date(SIM_START).toISOString(), lastNew: 0, refreshError: null,
+    settings: { learning:true, refreshMins:15, range:'default', notifyDesktop:true, notifyDeadline:true, notifyOverdue:true, notifyAwaiting:true,
+                aiMode:'local', labelAI:true, theme:'light', simulateFailure:false },
+  };
+}
+
+/* emails that arrive on successive refreshes */
+const INCOMING = [
+  { emails:[{ id:'n1', p:2, from:'Priya Nair (Dev Team)', fromEmail:'priya.nair@nlb.example', at:null, project:'portal', thread:'t-portal', unread:true,
+      subject:'Re: NLB Portal deployment readiness — go-live confirmed Mon 14 Dec',
+      preview:'Defects retested and closed. UAT signed off. We can go live Mon 14 Dec 09:00…',
+      body:['Hi Malvin,','Both accessibility defects have been retested and closed, and UAT is signed off. We can go live on <strong>Monday 14 Dec, 09:00</strong> with a 2-hour maintenance window.','Residual risk: search index warm-up may slow first-day queries; we will pre-warm over the weekend.','Priya'],
+      attachments:[{name:'UAT_Signoff_Portal.pdf', size:'210 KB', analysis:'UAT sign-off: 148/148 test cases passed after retest. Signed by business owner and QA lead on 2 Dec.'}],
+      ai:{ summary:'Dev Team confirmed go-live Mon 14 Dec 09:00 after UAT sign-off. Residual risk: first-day search performance.', action:null, deadline:null, risk:null, next:'Use this date in your reply to the CIO' },
+      reply:null }],
+    suggestions:[{ actionId:'a8', to:'Completed', emailId:'n1', reason:'Priya Nair confirmed the go-live date (Mon 14 Dec) — the response you were awaiting has arrived.' },
+                 { actionId:'a3', to:'In Progress', emailId:'n1', reason:'Go-live date is now available, so the CIO reply can be prepared.' }] },
+  { emails:[{ id:'n2', p:2, from:'Sam Lee', fromEmail:'sam.lee@nlb.example', at:null, project:'dmp', thread:'t-contract', unread:true,
+      subject:'Re: URGENT: DMP Vendor Contract — quick call at 16:00?',
+      preview:'Shall we close clause 4.2 on a 15-min call at 16:00 with IT Security?…',
+      body:['Malvin — shall we close clause 4.2 on a 15-minute call at 16:00 with Daniel from IT Security? That still leaves time to execute before 17:00.','Sam'],
+      attachments:[], ai:{ summary:'Sam proposes a 15-minute call at 16:00 with IT Security to close clause 4.2.', action:null, deadline:null, risk:null, next:'Accept the 16:00 call or reply with your decision directly' },
+      reply:'Hi Sam,\n\n16:00 works. I\'ll come with a recommendation on the uptime tier.\n\nMalvin' }],
+    suggestions:[{ actionId:'a1', to:'In Progress', emailId:'n2', reason:'Sam proposed a 16:00 call to close clause 4.2 — the approval is now actively being worked.' }] },
+  { emails:[{ id:'n3', p:3, from:'Kevin Tan (DataStream)', fromEmail:'kevin.tan@datastream.example', at:null, project:'dmp', thread:'t-ds', unread:true,
+      subject:'RFQ-2026-118 — Quotation attached',
+      preview:'Apologies for the delay. Please find our quotation for the DMP storage expansion…',
+      body:['Dear Malvin,','Apologies for the delay. Please find attached our quotation for the DMP storage expansion (RFQ-2026-118).','Kevin Tan, DataStream Pte Ltd'],
+      attachments:[{name:'DataStream_Quotation_RFQ-2026-118.pdf', size:'330 KB', analysis:'Quoted S$96,400 for 400 TB tiered storage, 3-year support. 9% below the next lowest of the two quotes already received. Delivery 6 weeks from PO.'}],
+      ai:{ summary:'DataStream submitted its quotation for RFQ-2026-118.', action:'Review DataStream quotation and confirm vendor shortlist', deadline:null, risk:null, next:'Compare with the two quotes received; confirm shortlist with Procurement' },
+      reply:null }],
+    newActions:[{ id:'a10', emailId:'n3', p:3, project:'dmp', type:'routine', status:'Pending', title:'Review DataStream quotation and confirm vendor shortlist', short:'DataStream quote review', deadline:null }],
+    suggestions:[{ actionId:'a5', to:'Completed', emailId:'n3', reason:'DataStream replied with the quotation — the follow-up has been answered.' }] },
+];
+
+/* ════════════════════════════════════════════════════════════════
+   STATE
+   ════════════════════════════════════════════════════════════════ */
+let S;
+try { S = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { S = null; }
+if (!S || S.v !== 1) S = seed();
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+const ui = {
+  screen:'dashboard', pf:'all', proj:'all', from:'', to:'', sel:null, showFiltered:false, editingReply:false, analysed:{},
+  actFilter:'all', expanded:{}, boardProj:'all', selProject:null,
+  q:'What are the pending approvals for DMP this week?', qMode:'ask', searched:false,
+  reportType:'daily', reportPeriod:'today', rFrom:'2026-11-30', rTo:'2026-12-04',
+};
+
+/* ════════════════════════════════════════════════════════════════
+   HELPERS
+   ════════════════════════════════════════════════════════════════ */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D = s => s ? new Date(s) : null;
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad = n => String(n).padStart(2, '0');
+const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtDay = d => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
+const fmtDayY = d => `${fmtDay(d)} ${d.getFullYear()}`;
+const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dateOnly = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const sod = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const sameDay = (a, b) => a && b && sod(a).getTime() === sod(b).getTime();
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const hasTime = d => !(d.getHours() === 23 && d.getMinutes() === 59);
+function fmtWhen(iso) { const d = D(iso); return sameDay(d, now()) ? fmtTime(d) : fmtDay(d); }
+function fmtWhenLong(iso) { const d = D(iso); return `${fmtDayY(d)}, ${fmtTime(d)}`; }
+function workingDaysSince(iso) {
+  let d = sod(D(iso)), n = 0; const end = sod(now());
+  while (d < end) { d = addDays(d, 1); if (d.getDay() !== 0 && d.getDay() !== 6) n++; }
+  return n;
+}
+function daysAgo(iso) { return Math.floor((sod(now()) - sod(D(iso))) / 864e5); }
+
+const PRI = { 1:'Urgent', 2:'High', 3:'Normal', 4:'Follow-up', 5:'For information' };
+const STATUSES = ['Pending','In Progress','Awaiting Response','Completed','Overdue'];
+const SB = { 'Pending':'pending', 'In Progress':'inprogress', 'Awaiting Response':'awaiting', 'Completed':'completed', 'Overdue':'overdue' };
+const pb = (p, long, sm) => `<span class="pb pb-p${p}${sm?' sm':''}">P${p}${long ? ' · ' + PRI[p] : ''}</span>`;
+const sb = s => `<span class="sb sb-${SB[s]}">${esc(s)}</span>`;
+const aiTag = (t = 'AI · Simulated') => S.settings.labelAI ? `<span class="ai-tag">${t}</span>` : '';
+
+const proj = id => S.projects.find(p => p.id === id);
+const projName = id => proj(id)?.name || '—';
+const email = id => S.emails.find(e => e.id === id);
+const action = id => S.actions.find(a => a.id === id);
+const actionForEmail = eid => S.actions.find(a => a.emailId === eid);
+const actionsForThread = th => S.actions.filter(a => a.emailId && email(a.emailId)?.thread === th);
+const isOpen = a => a.status !== 'Completed';
+const openActions = () => S.actions.filter(isOpen);
+const newsletterFilterOn = () => S.rules.find(r => r.kind === 'newsletter')?.on;
+const isHidden = e => e.filtered && (e.filtered !== 'newsletter' || newsletterFilterOn());
+const visibleEmails = () => S.emails.filter(e => !isHidden(e));
+const byTimeDesc = (a, b) => D(b.at) - D(a.at);
+
+function aField(a, k) {            // action fields fall back to the source email's AI analysis
+  if (a[k] !== undefined && a[k] !== null) return a[k];
+  const e = a.emailId && email(a.emailId);
+  if (!e) return null;
+  return { summary:e.ai.summary, personal:e.ai.action, next:e.ai.next, risk:e.ai.risk, reply:e.replyDraft ?? e.reply }[k] ?? null;
+}
+function deadlineInfo(a) {
+  if (!a.deadline) return { text:'Not specified', cls:'', overdue:false };
+  const d = D(a.deadline), n = now();
+  if (a.status !== 'Completed' && d < n) return { text:`Overdue — was ${fmtDay(d)}`, cls:'red', overdue:true };
+  if (sameDay(d, n)) return { text:`Today ${fmtTime(d)}`, cls:'red', overdue:false };
+  if (sameDay(d, addDays(n, 1))) return { text:`Tomorrow ${hasTime(d) ? fmtTime(d) : ''}`.trim(), cls:'', overdue:false };
+  return { text: fmtDay(d) + (hasTime(d) && d.getHours() !== 17 ? ' ' + fmtTime(d) : ''), cls:'', overdue:false };
+}
+function rank(a) {   // lower = more important
+  const ov = a.status === 'Overdue' ? 0 : 1;
+  const dl = a.deadline ? D(a.deadline).getTime() : 9e15;
+  return [a.p, ov, dl];
+}
+const sortActions = list => [...list].sort((x, y) => { const a = rank(x), b = rank(y); return a[0]-b[0] || a[1]-b[1] || a[2]-b[2]; });
+
+function log(a, text) { a.history.push({ t: isoLocal(now()), text }); }
+
+/* ════════════════════════════════════════════════════════════════
+   CLASSIFICATION (rules + learned preferences) — applied to incoming
+   ════════════════════════════════════════════════════════════════ */
+function classify(e) {
+  let p = e.p, why = [`AI base assessment P${e.p}`];
+  const text = (e.subject + ' ' + e.body.join(' ')).toLowerCase();
+  // learned preferences set the baseline first; rules (e.g. urgency keywords) can still escalate afterwards
+  if (S.settings.learning) {
+    for (const l of S.learned) {
+      if (l.kind === 'Sender priority' && e.from === l.match) { p = +l.value.slice(1); why.push(`learned sender preference → P${p}`); }
+      if (l.kind === 'Keyword priority' && e.subject.toLowerCase().includes(l.match.toLowerCase())) { p = +l.value.slice(1); why.push(`learned keyword “${l.match}” → P${p}`); }
+      if (l.kind === 'Project (thread)' && baseSubject(e.subject) === l.match) { const pr = S.projects.find(x => x.name === l.value); if (pr) { e.project = pr.id; why.push(`learned project → ${pr.name}`); } }
+    }
+  }
+  for (const r of S.rules) {
+    if (!r.on || r.kind === 'newsletter') continue;
+    const terms = r.match.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const hit = r.kind === 'sender' ? terms.some(t => e.from.toLowerCase().includes(t))
+              : r.kind === 'keyword' ? terms.some(t => text.includes(t))
+              : r.kind === 'project' ? terms.some(t => (projName(e.project) || '').toLowerCase().includes(t)) : false;
+    if (!hit) continue;
+    const before = p;
+    if (r.mode === 'set') p = r.p; else if (r.mode === 'atLeast') p = Math.min(p, r.p); else if (r.mode === 'escalate') p = Math.max(1, p - 1);
+    if (p !== before) why.push(`rule “${r.name}” → P${p}`);
+  }
+  e.p = p; e.prioritySource = why.join(' · ');
+  return e;
+}
+const baseSubject = s => s.replace(/^(re|fw|fwd):\s*/i, '').replace(/\s—.*$/, '').trim();
+
+/* ════════════════════════════════════════════════════════════════
+   REFRESH + REASSESSMENT
+   ════════════════════════════════════════════════════════════════ */
+function reassess() {
+  const n = now();
+  for (const a of S.actions) {
+    if ((a.status === 'Pending' || a.status === 'In Progress') && a.deadline && D(a.deadline) < n && !a.overdueAck) {
+      a.status = 'Overdue'; a.overdueAck = true; log(a, 'Automatically marked Overdue — deadline passed');
+    }
+  }
+}
+
+let refreshing = false;
+function refresh(manual) {
+  if (refreshing) return;
+  refreshing = true;
+  const btn = document.getElementById('btn-refresh');
+  btn.innerHTML = '<span class="spin">↻</span> Refreshing…'; btn.disabled = true;
+  setTimeout(() => {
+    refreshing = false; btn.innerHTML = '↻ Refresh'; btn.disabled = false;
+    if (S.settings.simulateFailure) {
+      S.refreshError = `Refresh failed at ${fmtTime(now())} — mailbox service unreachable (simulated). Your tasks and summaries are unchanged.`;
+      toast('Refresh failed — existing tasks retained', 'err');
+      save(); render(); return;
+    }
+    S.refreshError = null;
+    S.lastRefresh = now().toISOString();
+    S.emails.forEach(e => e.isNew = false);
+    const batch = INCOMING[S.queueIdx];
+    if (batch) {
+      S.queueIdx++;
+      const added = batch.emails.map(src => {
+        const e = classify(JSON.parse(JSON.stringify(src)));
+        e.at = isoLocal(now()); e.isNew = true; return e;
+      });
+      S.emails.push(...added);
+      (batch.newActions || []).forEach(na => {
+        S.actions.push(Object.assign({ manual:false, completedAt:null, awaitingSince:null, source:'email', received:isoLocal(now()),
+          history:[{ t:isoLocal(now()), text:'Created from email (AI suggestion)' }] }, na));
+      });
+      (batch.suggestions || []).forEach((s, i) => S.suggestions.push(Object.assign({ id:'s' + S.queueIdx + '-' + i }, s)));
+      S.lastNew = added.length;
+      added.forEach(e => {
+        if (e.p === 1) notifyP1(e);
+        else toast(`New email: ${e.subject}`, '');
+      });
+      if (batch.suggestions?.length) toast(`✦ ${batch.suggestions.length} suggested status change${batch.suggestions.length > 1 ? 's' : ''} — review on the Task Board`, '');
+    } else {
+      S.lastNew = 0;
+      if (manual) toast('No new emails — priorities and deadlines reassessed', 'ok');
+    }
+    reassess(); save(); render();
+  }, manual ? 700 : 300);
+}
+
+function notifyP1(e) {
+  toast(`🔴 New P1 from ${e.from}: ${e.subject}`, 'p1');
+  if (S.settings.notifyDesktop && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('New P1 email (prototype)', { body: `${e.from}: ${e.subject}` }); } catch (err) {}
+  }
+}
+
+let timer = null;
+function setupTimer() {
+  if (timer) clearInterval(timer);
+  if (S.settings.refreshMins > 0) timer = setInterval(() => refresh(false), S.settings.refreshMins * 60000);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MUTATIONS
+   ════════════════════════════════════════════════════════════════ */
+function setStatus(id, status, via) {
+  const a = action(id); if (!a || a.status === status) return;
+  const prev = a.status;
+  a.status = status; a.manual = true;
+  if (status === 'Completed') a.completedAt = isoLocal(now()); else a.completedAt = null;
+  if (status === 'Awaiting Response' && !a.awaitingSince) a.awaitingSince = isoLocal(now());
+  if (status !== 'Overdue') a.overdueAck = true;
+  log(a, `Status ${prev} → ${status} (${via || 'you — manual override'})`);
+  S.suggestions = S.suggestions.filter(s => !(s.actionId === id && s.to === status));
+  save(); render();
+  toast(`“${a.short || a.title}” → ${status}`, 'ok');
+}
+function acceptSuggestion(sid) {
+  const s = S.suggestions.find(x => x.id === sid); if (!s) return;
+  S.suggestions = S.suggestions.filter(x => x.id !== sid);
+  setStatus(s.actionId, s.to, 'AI suggestion accepted');
+}
+function dismissSuggestion(sid) {
+  const s = S.suggestions.find(x => x.id === sid); if (!s) return;
+  S.suggestions = S.suggestions.filter(x => x.id !== sid);
+  const a = action(s.actionId); if (a) log(a, `Dismissed AI suggestion to move to ${s.to}`);
+  save(); render();
+}
+function setEmailPriority(id, v) {
+  const e = email(id); v = +v; if (e.p === v) return;
+  e.p = v; e.prioritySource = `Manual correction → P${v}`;
+  const a = actionForEmail(id); if (a) { a.p = v; log(a, `Priority corrected to P${v} (you)`); }
+  if (S.settings.learning) {
+    let l = S.learned.find(x => x.kind === 'Sender priority' && x.match === e.from);
+    if (l) { l.value = 'P' + v; l.basis = 'updated by manual correction'; }
+    else S.learned.push({ id:'l' + Date.now(), kind:'Sender priority', match:e.from, value:'P' + v, basis:'1 manual correction' });
+    toast(`Learned: future emails from ${e.from} → P${v} (review in Settings)`, 'ok');
+  } else toast(`Priority set to P${v}`, 'ok');
+  save(); render();
+}
+function setEmailProject(id, v) {
+  const e = email(id); e.project = v || null;
+  S.actions.filter(a => a.emailId === id).forEach(a => { a.project = e.project; log(a, `Project reassigned to ${projName(e.project)} (you)`); });
+  if (S.settings.learning && e.project) {
+    const m = baseSubject(e.subject);
+    let l = S.learned.find(x => x.kind === 'Project (thread)' && x.match === m);
+    if (l) l.value = projName(e.project); else S.learned.push({ id:'l' + Date.now(), kind:'Project (thread)', match:m, value:projName(e.project), basis:'1 manual correction' });
+  }
+  save(); render(); toast(`Moved to ${e.project ? projName(e.project) : 'Unassigned'}`, 'ok');
+}
+function createActionFromEmail(id) {
+  const e = email(id);
+  const a = { id:'a' + Date.now(), emailId:id, p:e.p, project:e.project, type:'routine', status:'Pending',
+    title:e.ai.action || ('Respond: ' + baseSubject(e.subject)), short:baseSubject(e.subject), deadline:e.ai.deadline || null,
+    received:e.at, manual:false, completedAt:null, awaitingSince:null, source:'email',
+    personal:e.ai.action || 'Review and respond', history:[{ t:isoLocal(now()), text:'Created from email (you)' }] };
+  S.actions.push(a); save(); render(); toast('Action created — see Action Centre', 'ok');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   NAV + RENDER
+   ════════════════════════════════════════════════════════════════ */
+const SCREENS = {
+  dashboard:{ title:'Dashboard', action:['+ New action', () => newActionModal()] },
+  reader:{ title:'Email Reader', action:null },
+  actions:{ title:'Action Centre', action:['+ Add action', () => newActionModal()] },
+  board:{ title:'Task Board', action:['+ Add task', () => newActionModal()] },
+  projects:{ title:'Project Centre', action:['+ New project', () => projectModal()] },
+  search:{ title:'Search / AI', action:null },
+  reports:{ title:'Reports', action:null },
+  settings:{ title:'Settings', action:null },
+};
+function go(screen, opts) {
+  ui.screen = screen; Object.assign(ui, opts || {});
+  if (screen !== 'reader') ui.editingReply = false;
+  render();
+  document.getElementById('content').scrollTop = 0;
+}
+function openEmail(id) {
+  const e = email(id);
+  ui.sel = id; ui.pf = 'all'; ui.proj = 'all'; ui.editingReply = false;
+  if (e && isHidden(e)) ui.showFiltered = true;
+  if (e && !readerList().some(x => x.id === id)) S.settings.range = 'all';
+  go('reader');
+}
+function openAction(id) { ui.expanded = { [id]: true }; ui.actFilter = 'all'; go('actions'); setTimeout(() => document.getElementById('act-' + id)?.scrollIntoView({ block:'center' }), 30); }
+
+function render() {
+  applyTheme();
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.nav === ui.screen));
+  const open = openActions();
+  document.getElementById('badge-dashboard').textContent = open.filter(a => a.p === 1).length || '';
+  document.getElementById('badge-reader').textContent = visibleEmails().filter(e => e.unread).length || '';
+  document.getElementById('badge-actions').textContent = open.length || '';
+  document.getElementById('badge-board').textContent = S.suggestions.length || '';
+
+  const sc = SCREENS[ui.screen];
+  document.getElementById('tb-title').textContent = sc.title;
+  const btn = document.getElementById('tb-action');
+  if (sc.action) { btn.style.display = ''; btn.textContent = sc.action[0]; btn.onclick = sc.action[1]; } else btn.style.display = 'none';
+
+  const lr = D(S.lastRefresh);
+  const auto = S.settings.refreshMins > 0 ? `auto every ${S.settings.refreshMins} min` : 'manual refresh only';
+  document.getElementById('refresh-info').innerHTML = `<span class="dot ${S.refreshError ? 'err' : ''}"></span> Refreshed ${fmtTime(lr)} · ${auto}`;
+  document.getElementById('error-banner').innerHTML = S.refreshError
+    ? `<div class="error-banner">⚠ ${esc(S.refreshError)} <button class="btn btn-secondary btn-sm" onclick="refresh(true)">Retry</button> <button class="btn btn-secondary btn-sm" onclick="S.refreshError=null;save();render()">Dismiss</button></div>` : '';
+
+  const views = { dashboard:vDashboard, reader:vReader, actions:vActions, board:vBoard, projects:vProjects, search:vSearch, reports:vReports, settings:vSettings };
+  const out = views[ui.screen]();
+  document.getElementById('tb-sub').textContent = out.sub;
+  document.getElementById('content').innerHTML = out.html;
+  if (out.after) out.after();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   1. DASHBOARD
+   ════════════════════════════════════════════════════════════════ */
+function vDashboard() {
+  const n = now();
+  const today = visibleEmails().filter(e => sameDay(D(e.at), n));
+  const open = openActions();
+  const p1 = open.filter(a => a.p === 1);
+  const dueToday = open.filter(a => a.deadline && sameDay(D(a.deadline), n) && D(a.deadline) >= n);
+  const approaching = dueToday.filter(a => D(a.deadline) - n < 4 * 3600e3);
+  const overdue = open.filter(a => a.status === 'Overdue');
+  const issues = sortActions(open.filter(a => a.p <= 2)).slice(0, 3);
+  const urgent = today.filter(e => e.p <= 2).sort((a, b) => a.p - b.p || byTimeDesc(a, b)).slice(0, 4);
+
+  const html = `
+  <div class="stat-row">
+    <div class="stat-tile" onclick="go('reader',{pf:'all'});S.settings.range='default'"><div class="stat-label">Emails today</div><div class="stat-value">${today.length}</div><div class="stat-delta">${S.lastNew ? `+${S.lastNew} since last refresh` : 'No new since last refresh'} · ${S.emails.filter(e => isHidden(e)).length} filtered</div></div>
+    <div class="stat-tile" onclick="go('actions',{actFilter:'p1'})"><div class="stat-label">Urgent (P1) actions</div><div class="stat-value red">${p1.length}</div><div class="stat-delta">Require attention today</div></div>
+    <div class="stat-tile" onclick="go('actions',{actFilter:'today'})"><div class="stat-label">Actions due today</div><div class="stat-value amber">${dueToday.length}</div><div class="stat-delta">${approaching.length} within 4 hours</div></div>
+    <div class="stat-tile" onclick="go('actions',{actFilter:'overdue'})"><div class="stat-label">Overdue</div><div class="stat-value red">${overdue.length}</div><div class="stat-delta">${overdue.length ? 'Require immediate attention' : 'Nothing overdue'}</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Key Issues</div><div class="card-action" onclick="go('actions')">View all →</div></div>
+      ${issues.length ? issues.map((a, i) => `
+        <div class="issue-item" onclick="openAction('${a.id}')">
+          <div class="issue-num">${i + 1}</div>
+          <div>
+            <div class="issue-title">${a.project ? esc(projName(a.project)) + ': ' : ''}${esc(a.title)}</div>
+            <div class="issue-desc">${esc(aField(a, 'summary') || '')}</div>
+            <div class="issue-tags">${pb(a.p, true)}${sb(a.status)}<span class="tag">📅 ${esc(deadlineInfo(a).text)}</span></div>
+          </div>
+        </div>`).join('') : '<div class="empty">No open P1/P2 issues 🎉</div>'}
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Daily Management Summary</div>
+        <div style="margin-left:auto;display:flex;gap:6px;align-items:center;">${aiTag()}<div class="card-action" onclick="go('reports',{reportType:'daily',reportPeriod:'today'})">Full briefing →</div></div></div>
+      <div class="mgmt-sum">${mgmtSummary()}</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Urgent Emails</div><div class="card-action" onclick="go('reader')">Open reader →</div></div>
+      ${urgent.length ? urgent.map(emailRow).join('') : '<div class="empty">No P1/P2 emails today</div>'}
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Reminders &amp; Notifications</div><span class="tag" style="margin-left:auto">Per notification settings</span></div>
+      ${reminders().map(r => `<div class="notif-row" onclick="${r.click}"><div class="notif-dot" style="background:var(--${r.c})"></div><div class="notif-text">${r.text}</div><div class="notif-time">${r.time}</div></div>`).join('') || '<div class="empty">No reminders</div>'}
+    </div>
+  </div>`;
+  return { html, sub:`Today's overview · ${fmtDayY(n)} · ${fmtTime(n)}` };
+}
+
+function mgmtSummary() {
+  const open = openActions();
+  const p1 = sortActions(open.filter(a => a.p === 1));
+  const parts = [];
+  parts.push(`<p><strong>Focus today:</strong> ${p1.length ? `${p1.length} P1 matter${p1.length > 1 ? 's' : ''} need${p1.length > 1 ? '' : 's'} action — ${p1.map(a => esc(a.short || a.title)).join('; ')}.` : 'No P1 matters outstanding.'}</p>`);
+  const byProj = {};
+  sortActions(open.filter(a => a.project && a.p <= 2)).forEach(a => (byProj[a.project] ||= []).push(a));
+  Object.entries(byProj).slice(0, 2).forEach(([pid, list]) => {
+    const top = list[0];
+    parts.push(`<p><strong>${esc(projName(pid))}</strong>: ${list.length} open priority action${list.length > 1 ? 's' : ''}. ${esc(aField(top, 'next') || top.title)}${aField(top, 'risk') ? ` <em>Risk: ${esc(aField(top, 'risk'))}.</em>` : ''}</p>`);
+  });
+  const aw = open.filter(a => a.status === 'Awaiting Response');
+  if (aw.length) parts.push(`<p><strong>Awaiting:</strong> ${aw.map(a => `${esc(a.short || a.title)} (${workingDaysSince(a.awaitingSince || a.received)} working days)`).join('; ')}.</p>`);
+  if (S.suggestions.length) parts.push(`<p><strong>${S.suggestions.length} suggested status update${S.suggestions.length > 1 ? 's' : ''}</strong> from new replies — <span class="link" onclick="go('board')">review on Task Board</span>.</p>`);
+  return parts.join('');
+}
+
+function reminders() {
+  const n = now(), out = [], st = S.settings;
+  S.emails.filter(e => e.isNew && e.p === 1 && !isHidden(e)).forEach(e =>
+    out.push({ c:'p1', text:`<strong>New P1:</strong> ${esc(e.subject)}`, time:'new', click:`openEmail('${e.id}')` }));
+  const open = sortActions(openActions());
+  if (st.notifyOverdue) open.filter(a => a.status === 'Overdue' || (a.deadline && D(a.deadline) < n)).forEach(a =>
+    out.push({ c:'p1', text:`<strong>Overdue:</strong> ${esc(a.title)} — was ${fmtDay(D(a.deadline))}`, time:`${daysAgo(a.deadline)} day${daysAgo(a.deadline) === 1 ? '' : 's'}`, click:`openAction('${a.id}')` }));
+  if (st.notifyDeadline) open.filter(a => a.deadline && D(a.deadline) >= n && D(a.deadline) - n <= 24 * 3600e3).forEach(a =>
+    out.push({ c:'p2', text:`<strong>Due within 24 h:</strong> ${esc(a.title)}`, time:`${Math.max(1, Math.round((D(a.deadline) - n) / 3600e3))} h`, click:`openAction('${a.id}')` }));
+  if (st.notifyAwaiting) open.filter(a => a.status === 'Awaiting Response' && workingDaysSince(a.awaitingSince || a.received) >= 3).forEach(a =>
+    out.push({ c:'p4', text:`<strong>Awaiting reply (${workingDaysSince(a.awaitingSince || a.received)} working days):</strong> ${esc(a.title)}`, time:`${daysAgo(a.awaitingSince || a.received)} days`, click:`openAction('${a.id}')` }));
+  open.filter(a => a.deadline && D(a.deadline) - n > 24 * 3600e3 && D(a.deadline) - n < 7 * 864e5).forEach(a =>
+    out.push({ c:'p3', text:`<strong>Upcoming:</strong> ${esc(a.title)} — ${deadlineInfo(a).text}`, time:`${Math.ceil((sod(D(a.deadline)) - sod(n)) / 864e5)} days`, click:`openAction('${a.id}')` }));
+  return out.slice(0, 7);
+}
+
+function emailRow(e) {
+  return `<div class="email-item ${e.unread ? 'unread' : ''} ${ui.screen === 'reader' && ui.sel === e.id ? 'selected' : ''} ${isHidden(e) ? 'filtered' : ''}" onclick="openEmail('${e.id}')">
+    <div class="email-dot"></div>
+    <div class="email-body">
+      <div class="email-meta">${pb(e.p)}${e.isNew ? '<span class="new-tag">NEW</span>' : ''}<span class="email-sender">${esc(e.from)}</span><span class="email-time">${fmtWhen(e.at)}</span></div>
+      <div class="email-subject">${e.attachments?.length ? '📎 ' : ''}${esc(e.subject)}</div>
+      <div class="email-preview">${e.filtered ? `<span class="tag">Filtered · ${e.filtered}</span> ` : ''}${esc(e.preview)}</div>
+    </div></div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   2. EMAIL READER
+   ════════════════════════════════════════════════════════════════ */
+function inRange(e) {
+  const r = S.settings.range, d = D(e.at), n = now();
+  if (r === 'all') return true;
+  if (r === '7d') return d >= sod(addDays(n, -6));
+  if (r === '30d') return d >= sod(addDays(n, -29));
+  if (r === 'custom') { const f = ui.from ? sod(D(ui.from + 'T00:00')) : null, t = ui.to ? addDays(sod(D(ui.to + 'T00:00')), 1) : null; return (!f || d >= f) && (!t || d < t); }
+  // default: today's emails + emails linked to outstanding actions + follow-ups
+  if (sameDay(d, n)) return true;
+  const a = actionForEmail(e.id);
+  return (a && isOpen(a)) || (e.p === 4 && actionsForThread(e.thread).some(isOpen));
+}
+function readerBase() {
+  return S.emails.filter(e => (ui.showFiltered || !isHidden(e)) && inRange(e) && (ui.proj === 'all' || (ui.proj === 'none' ? !e.project : e.project === ui.proj))).sort(byTimeDesc);
+}
+function readerList() { const b = readerBase(); return ui.pf === 'all' ? b : b.filter(e => e.p === +ui.pf); }
+
+function vReader() {
+  const base = readerBase(), list = readerList();
+  if (!ui.sel || !list.some(e => e.id === ui.sel)) ui.sel = list[0]?.id || null;
+  const e = ui.sel && email(ui.sel);
+  if (e && e.unread) { e.unread = false; save(); setTimeout(() => { document.getElementById('badge-reader').textContent = visibleEmails().filter(x => x.unread).length || ''; }, 0); }
+  const cnt = p => base.filter(x => x.p === p).length;
+  const hiddenN = S.emails.filter(isHidden).length;
+  const r = S.settings.range;
+
+  const html = `
+  <div class="split-view">
+    <div class="split-left">
+      <div class="filter-bar">
+        <span class="chip ${ui.pf === 'all' ? 'on' : ''}" onclick="ui.pf='all';render()">All (${base.length})</span>
+        ${[1,2,3,4,5].map(p => `<span class="chip ${ui.pf == p ? 'on-p' + p : ''}" onclick="ui.pf='${p}';render()" title="${PRI[p]}">P${p} (${cnt(p)})</span>`).join('')}
+      </div>
+      <div class="filter-bar">
+        <select class="sel" onchange="S.settings.range=this.value;save();render()" title="Date range">
+          <option value="default" ${r === 'default' ? 'selected' : ''}>Today + outstanding</option>
+          <option value="7d" ${r === '7d' ? 'selected' : ''}>Last 7 days</option>
+          <option value="30d" ${r === '30d' ? 'selected' : ''}>Last 30 days</option>
+          <option value="all" ${r === 'all' ? 'selected' : ''}>All dates</option>
+          <option value="custom" ${r === 'custom' ? 'selected' : ''}>Custom range…</option>
+        </select>
+        <select class="sel" onchange="ui.proj=this.value;render()" title="Project">
+          <option value="all">All projects</option>
+          ${S.projects.map(p => `<option value="${p.id}" ${ui.proj === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+          <option value="none" ${ui.proj === 'none' ? 'selected' : ''}>Unassigned</option>
+        </select>
+        ${r === 'custom' ? `<input type="date" class="sel" value="${ui.from}" onchange="ui.from=this.value;render()"><span class="lbl">to</span><input type="date" class="sel" value="${ui.to}" onchange="ui.to=this.value;render()">` : ''}
+        <span class="chip ${ui.showFiltered ? 'on' : ''}" onclick="ui.showFiltered=!ui.showFiltered;render()" title="Newsletters, spam and duplicate threads">${ui.showFiltered ? 'Hide' : 'Show'} filtered (${hiddenN})</span>
+      </div>
+      <div class="split-list">${list.length ? list.map(emailRow).join('') : '<div class="empty">No emails match these filters</div>'}</div>
+    </div>
+    <div class="split-right">${e ? emailDetail(e) : '<div class="empty">Select an email</div>'}</div>
+  </div>`;
+  const unreadP1 = base.filter(x => x.p === 1 && x.unread).length;
+  return { html, sub:`${base.length} emails in view · ${unreadP1} unread P1 · read-only — nothing is changed in your mailbox`,
+           after:() => document.querySelector('.email-item.selected')?.scrollIntoView({ block:'nearest' }) };
+}
+
+function emailDetail(e) {
+  const a = actionForEmail(e.id);
+  const thread = S.emails.filter(x => x.thread === e.thread && !x.filtered).sort((x, y) => D(x.at) - D(y.at));
+  const reply = e.replyDraft ?? e.reply;
+  const dl = e.ai.deadline ? (() => { const d = D(e.ai.deadline); return `${sameDay(d, now()) ? 'Today' : fmtDay(d)}${hasTime(d) ? ', ' + fmtTime(d) : ''}${d < now() ? ' <span style="color:var(--p1);font-weight:600">(passed)</span>' : ''}`; })() : '<span class="unknown">Not specified in email</span>';
+  return `
+  <div>
+    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+      ${pb(e.p, true)}
+      ${a ? sb(a.status) : ''}
+      ${e.filtered ? `<span class="tag">Filtered · ${e.filtered}</span>` : ''}
+      <span class="lbl" style="margin-left:6px">Priority</span>
+      <select class="sel" onchange="setEmailPriority('${e.id}',this.value)" title="Correct priority — the assistant learns from this">${[1,2,3,4,5].map(p => `<option value="${p}" ${e.p === p ? 'selected' : ''}>P${p} · ${PRI[p]}</option>`).join('')}</select>
+      <span class="lbl">Project</span>
+      <select class="sel" onchange="setEmailProject('${e.id}',this.value)"><option value="">Unassigned</option>${S.projects.map(p => `<option value="${p.id}" ${e.project === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <div style="margin-left:auto;display:flex;gap:6px;">
+        <button class="btn btn-secondary btn-sm" onclick="viewOriginal('${e.id}')">View original ↗</button>
+        ${a ? `<button class="btn btn-primary btn-sm" onclick="openAction('${a.id}')">View action →</button>` : `<button class="btn btn-primary btn-sm" onclick="createActionFromEmail('${e.id}')">Create action</button>`}
+      </div>
+    </div>
+    <div class="email-detail-subject">${esc(e.subject)}</div>
+    <div class="email-detail-meta">
+      <strong style="color:var(--text-primary)">${esc(e.from)}</strong><span>${esc(e.fromEmail)}</span><span>→ ${e.cc ? 'CC: ' : ''}${ME}</span>
+      <span style="margin-left:auto;">${fmtWhenLong(e.at)}</span>
+    </div>
+    <div class="lbl" style="margin-top:6px">Priority basis: ${esc(e.prioritySource || '—')}</div>
+  </div>
+
+  ${e.attachments?.length ? `<div>
+    <div class="section-label">ATTACHMENTS (${e.attachments.length}) <span style="font-weight:500;letter-spacing:0">· analysed only when you select them; nothing is stored</span></div>
+    <div class="attach-row">${e.attachments.map((f, i) => {
+      const ok = /\.(docx?|xlsx?|pptx?|pdf)$/i.test(f.name);
+      const key = e.id + ':' + i;
+      return `<span class="attach">📄 ${esc(f.name)} <small>${esc(f.size)}</small>
+        ${ok ? (ui.analysed[key] ? `<button class="btn btn-secondary btn-sm" onclick="delete ui.analysed['${key}'];render()">Clear</button>` : `<button class="btn btn-secondary btn-sm" onclick="analyse('${key}')">Analyse</button>`) : '<small>Unsupported type</small>'}</span>`;
+    }).join('')}</div>
+    ${e.attachments.map((f, i) => ui.analysed[e.id + ':' + i] ? `<div class="analysis" style="margin-top:8px"><div class="section-label" style="margin-bottom:4px">${esc(f.name)} ${aiTag('AI ANALYSIS · SIMULATED · TEMPORARY')}</div>${esc(f.analysis || 'No analysis available.')}</div>` : '').join('')}
+  </div>` : ''}
+
+  <div class="summary-box">
+    <div class="section-label">AI SUMMARY ${aiTag('SIMULATED · SUGGESTION, NOT CONFIRMED FACT')}</div>
+    <div class="summary-row"><span class="summary-row-k">Summary:</span><span>${esc(e.ai.summary)}</span></div>
+    <div class="summary-row"><span class="summary-row-k">Personal action:</span><span>${e.ai.action ? esc(e.ai.action) : '<span class="unknown">None — for information</span>'}</span></div>
+    <div class="summary-row"><span class="summary-row-k">Deadline:</span><span>${dl}</span></div>
+    <div class="summary-row"><span class="summary-row-k">Project:</span><span>${esc(projName(e.project))}</span></div>
+    ${e.ai.risk ? `<div class="summary-row"><span class="summary-row-k">Risk if delayed:</span><span style="color:var(--p1)">${esc(e.ai.risk)}</span></div>` : ''}
+    ${e.ai.next ? `<div class="summary-row"><span class="summary-row-k">Next step:</span><span>${esc(e.ai.next)}</span></div>` : ''}
+  </div>
+
+  <div>
+    <div class="section-label">ORIGINAL EMAIL (FICTIONAL)</div>
+    <div class="email-body-text">${e.body.map(p => p.startsWith('<ul') ? p : `<p>${p}</p>`).join('')}</div>
+  </div>
+
+  ${reply ? `<div class="reply-box">
+    <div class="reply-label">✦ SUGGESTED REPLY ${S.settings.labelAI ? '· SIMULATED AI ' : ''}· DRAFT FOR YOUR REVIEW — NEVER SENT AUTOMATICALLY</div>
+    ${ui.editingReply ? `<textarea class="reply-edit" id="reply-edit">${esc(reply)}</textarea>` : `<div class="reply-text">${esc(reply)}</div>`}
+    <div style="display:flex;gap:6px;margin-top:10px;">
+      ${ui.editingReply
+        ? `<button class="btn btn-primary btn-sm" onclick="saveReply('${e.id}')">Save draft</button><button class="btn btn-secondary btn-sm" onclick="ui.editingReply=false;render()">Cancel</button>`
+        : `<button class="btn btn-secondary btn-sm" onclick="ui.editingReply=true;render()">Edit draft</button><button class="btn btn-primary btn-sm" onclick="copyReply('${e.id}')">Copy to clipboard</button>`}
+      ${e.replyDraft ? `<button class="btn btn-secondary btn-sm" onclick="delete email('${e.id}').replyDraft;save();render()">Restore suggestion</button>` : ''}
+    </div>
+  </div>` : ''}
+
+  ${thread.length > 1 ? `<div>
+    <div class="section-label">CONVERSATION (${thread.length} messages) · new information preserved per message</div>
+    ${thread.map(t => `<div class="thread-item ${t.id === e.id ? 'current' : ''}" ${t.id === e.id ? '' : `onclick="openEmail('${t.id}')"`}>${pb(t.p, false, true)}<span style="flex:1">${esc(t.from)} — ${esc(t.ai.summary)}</span><span class="lbl">${fmtWhen(t.at)}</span></div>`).join('')}
+  </div>` : ''}`;
+}
+function analyse(key) { ui.analysed[key] = true; render(); }
+function saveReply(id) { email(id).replyDraft = document.getElementById('reply-edit').value; ui.editingReply = false; save(); render(); toast('Draft saved in the app (not sent)', 'ok'); }
+function copyReply(id) {
+  const e = email(id), t = e.replyDraft ?? e.reply;
+  (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Draft copied — paste into Outlook to review and send yourself', 'ok'), () => toast('Copy not available in this browser', 'err'));
+}
+function viewOriginal(id) {
+  const e = email(id);
+  modal('Original email reference', `
+    <div>In the live version this opens the message in Outlook using its read-only reference. The prototype has no mailbox connection.</div>
+    <table class="simple"><tr><th>Field</th><th>Value</th></tr>
+      <tr><td>Message ID</td><td><code>AAMkAGI2…${esc(e.id.toUpperCase())}</code> (simulated)</td></tr>
+      <tr><td>From</td><td>${esc(e.from)} &lt;${esc(e.fromEmail)}&gt;</td></tr>
+      <tr><td>Received</td><td>${fmtWhenLong(e.at)}</td></tr>
+      <tr><td>Subject</td><td>${esc(e.subject)}</td></tr>
+      <tr><td>Stored by app</td><td>Summary, action, deadline, project, status, this reference. <strong>Not</strong> the full body or attachments.</td></tr>
+    </table>`, `<button class="btn btn-primary btn-sm" onclick="closeModal()">Close</button>`);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   3. ACTION CENTRE
+   ════════════════════════════════════════════════════════════════ */
+const ACT_FILTERS = {
+  all:['All open', a => isOpen(a)], p1:['P1', a => isOpen(a) && a.p === 1], p2:['P2', a => isOpen(a) && a.p === 2],
+  overdue:['Overdue', a => isOpen(a) && (a.status === 'Overdue' || deadlineInfo(a).overdue)],
+  today:['Due today', a => isOpen(a) && a.deadline && sameDay(D(a.deadline), now())],
+  awaiting:['Awaiting', a => a.status === 'Awaiting Response'], done:['Completed', a => a.status === 'Completed'],
+};
+function vActions() {
+  const f = ACT_FILTERS[ui.actFilter] || ACT_FILTERS.all;
+  const list = sortActions(S.actions.filter(f[1]));
+  const html = `
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Personal Action List — ${list.length} item${list.length === 1 ? '' : 's'}</div>
+      <div style="margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;">
+        ${Object.entries(ACT_FILTERS).map(([k, v]) => `<span class="chip ${ui.actFilter === k ? 'on' : ''}" onclick="ui.actFilter='${k}';render()">${v[0]} (${S.actions.filter(v[1]).length})</span>`).join('')}
+      </div>
+    </div>
+    ${list.length ? list.map(actionItem).join('') : '<div class="empty">No actions in this view</div>'}
+  </div>
+  <div class="lbl" style="margin-top:8px">Click an action to expand. Status changes stay within the app — nothing is written back to Outlook.</div>`;
+  const open = openActions();
+  return { html, sub:`${open.length} open actions · ${open.filter(a => a.status === 'Overdue').length} overdue · ${S.suggestions.length} AI suggestions` };
+}
+function actionItem(a) {
+  const e = a.emailId && email(a.emailId), dl = deadlineInfo(a), exp = ui.expanded[a.id];
+  const sug = S.suggestions.filter(s => s.actionId === a.id);
+  const reply = aField(a, 'reply');
+  return `
+  <div class="action-item ${exp ? 'open' : ''}" id="act-${a.id}" onclick="toggleAction('${a.id}', event)">
+    <div style="padding-top:1px;">${pb(a.p)}</div>
+    <div style="flex:1;min-width:0;">
+      <div class="action-title">${esc(a.title)}</div>
+      <div class="action-meta">
+        <span class="action-meta-i">📧 ${esc(e ? e.from : 'Manual entry')}</span>
+        <span class="action-meta-i">📁 ${esc(projName(a.project))}</span>
+        <span class="action-meta-i ${dl.cls}">📅 ${dl.text === 'Not specified' ? '<span class="unknown">Deadline not specified</span>' : 'Due: ' + esc(dl.text)}</span>
+        ${a.received ? `<span class="action-meta-i">Received ${fmtWhen(a.received)}</span>` : ''}
+        <span style="margin-left:auto;" onclick="event.stopPropagation()">
+          <select class="sel" onchange="setStatus('${a.id}', this.value)" title="Change status (manual override)">${STATUSES.map(s => `<option ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        </span>
+      </div>
+      ${aField(a, 'next') ? `<div class="action-next">Next step: ${esc(aField(a, 'next'))}</div>` : ''}
+      ${aField(a, 'risk') && isOpen(a) ? `<div class="action-risk">⚠ Risk if delayed: ${esc(aField(a, 'risk'))}</div>` : ''}
+      ${sug.map(s => suggestionBox(s)).join('')}
+      ${exp ? `<div class="action-detail" onclick="event.stopPropagation()">
+        <div class="summary-box">
+          <div class="section-label">ACTION RECORD ${a.source === 'email' ? aiTag() : '<span class="tag">Manual</span>'}</div>
+          <div class="summary-row"><span class="summary-row-k">Summary:</span><span>${esc(aField(a, 'summary') || '—')}</span></div>
+          <div class="summary-row"><span class="summary-row-k">Personal action:</span><span>${esc(aField(a, 'personal') || a.title)}</span></div>
+          <div class="summary-row"><span class="summary-row-k">Priority:</span><span>P${a.p} · ${PRI[a.p]}</span></div>
+          <div class="summary-row"><span class="summary-row-k">Deadline:</span><span>${a.deadline ? fmtWhenLong(a.deadline) : '<span class="unknown">Not specified — not invented</span>'}</span></div>
+          <div class="summary-row"><span class="summary-row-k">Source email:</span><span>${e ? `<span class="link" onclick="openEmail('${e.id}')">“${esc(e.subject)}” — ${esc(e.from)}, ${fmtWhenLong(e.at)}</span>` : 'None (created manually)'}</span></div>
+        </div>
+        ${reply ? `<div class="reply-box"><div class="reply-label">✦ SUGGESTED REPLY · DRAFT FOR REVIEW</div><div class="reply-text">${esc(reply)}</div>
+          <div style="margin-top:8px;display:flex;gap:6px"><button class="btn btn-primary btn-sm" onclick="copyReply('${a.emailId}')">Copy to clipboard</button><button class="btn btn-secondary btn-sm" onclick="openEmail('${a.emailId}');ui.editingReply=true;render()">Edit in reader</button></div></div>` : ''}
+        <div><div class="section-label">HISTORY</div><div class="history">${a.history.map(h => `<div>${fmtWhenLong(h.t)} — ${esc(h.text)}</div>`).join('')}</div></div>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+function toggleAction(id, ev) {
+  if (ev.target.closest('select,button,.link')) return;
+  ui.expanded[id] = !ui.expanded[id]; render();
+}
+function suggestionBox(s) {
+  const a = action(s.actionId), e = email(s.emailId);
+  return `<div class="suggestion" onclick="event.stopPropagation()">✦ <span class="grow"><b>Suggest: ${esc(a?.status)} → ${esc(s.to)}</b>${a && ui.screen === 'board' ? ` for “${esc(a.short || a.title)}”` : ''}. ${esc(s.reason)} ${e ? `<span class="link" onclick="openEmail('${e.id}')">Source: “${esc(e.subject)}”</span>` : ''}</span>
+    <button class="btn btn-primary btn-sm" onclick="acceptSuggestion('${s.id}')">Accept</button><button class="btn btn-secondary btn-sm" onclick="dismissSuggestion('${s.id}')">Dismiss</button></div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   4. TASK BOARD
+   ════════════════════════════════════════════════════════════════ */
+function vBoard() {
+  const list = S.actions.filter(a => ui.boardProj === 'all' || (ui.boardProj === 'none' ? !a.project : a.project === ui.boardProj));
+  const projs = S.projects.filter(p => S.actions.some(a => a.project === p.id));
+  const html = `
+  <div style="display:flex;gap:6px;margin-bottom:12px;align-items:center;flex-wrap:wrap;">
+    <span class="lbl">View:</span>
+    <span class="chip ${ui.boardProj === 'all' ? 'on' : ''}" onclick="ui.boardProj='all';render()">All projects</span>
+    ${projs.map(p => `<span class="chip ${ui.boardProj === p.id ? 'on' : ''}" onclick="ui.boardProj='${p.id}';render()">${esc(p.name)}</span>`).join('')}
+    <span class="chip ${ui.boardProj === 'none' ? 'on' : ''}" onclick="ui.boardProj='none';render()">Unassigned</span>
+    <span class="lbl" style="margin-left:auto">Drag cards between columns to override status</span>
+  </div>
+  ${S.suggestions.length ? `<div class="card mb"><div class="card-header"><div class="card-title">Suggested status changes</div>${aiTag('AI · SIMULATED · FROM NEW REPLIES')}</div><div style="padding:10px 12px;display:grid;gap:6px">${S.suggestions.map(suggestionBox).join('')}</div></div>` : ''}
+  <div class="task-board">
+    ${STATUSES.map(st => {
+      const cards = sortActions(list.filter(a => a.status === st));
+      if (st === 'Completed') cards.sort((x, y) => D(y.completedAt) - D(x.completedAt));
+      return `<div class="task-col">
+        <div class="task-col-h ${st === 'Overdue' ? 'overdue' : ''}">${st} <span class="col-count ${st === 'Overdue' && cards.length ? 'red' : ''}">${cards.length}</span></div>
+        <div class="task-col-body" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="dropTo(event,'${st}')">
+          ${cards.map(taskCard).join('') || '<div class="lbl" style="text-align:center;padding:10px">Drop here</div>'}
+        </div></div>`;
+    }).join('')}
+  </div>`;
+  return { html, sub:`${list.length} tasks · ${list.filter(isOpen).length} open · status changes reflect instantly on the Dashboard` };
+}
+function taskCard(a) {
+  const dl = deadlineInfo(a), done = a.status === 'Completed';
+  const sug = S.suggestions.find(s => s.actionId === a.id);
+  return `<div class="task-card ${a.status === 'Overdue' ? 'overdue' : ''} ${done ? 'done' : ''}" draggable="true" ondragstart="dragStart(event,'${a.id}')" ondragend="this.classList.remove('dragging')" onclick="taskModal('${a.id}')">
+    <div class="tc-title">${esc(a.title)}</div>
+    <div class="tc-meta">${done ? '' : pb(a.p, false, true)}${a.project ? `<span class="tc-proj">${esc(projName(a.project))}</span>` : ''}
+      <span class="tc-dl ${!done && (dl.overdue || dl.cls) ? 'overdue' : ''}">${done ? 'Done ' + fmtDay(D(a.completedAt)) : (a.status === 'Awaiting Response' && a.awaitingSince ? `Awaiting since ${fmtDay(D(a.awaitingSince))}` : (dl.text === 'Not specified' ? 'No deadline' : 'Due: ' + dl.text))}</span></div>
+    ${sug ? `<div class="tc-ai">✦ Suggested → ${esc(sug.to)}</div>` : ''}
+  </div>`;
+}
+function dragStart(ev, id) { ev.dataTransfer.setData('text/plain', id); ev.target.classList.add('dragging'); }
+function dropTo(ev, st) { ev.preventDefault(); const id = ev.dataTransfer.getData('text/plain'); if (id) setStatus(id, st, 'you — moved on Task Board'); else render(); }
+function taskModal(id) {
+  const a = action(id), e = a.emailId && email(a.emailId);
+  modal(esc(a.title), `
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${pb(a.p, true)}${sb(a.status)}<span class="tag">📁 ${esc(projName(a.project))}</span><span class="tag">📅 ${esc(deadlineInfo(a).text)}</span></div>
+    ${aField(a, 'next') ? `<div class="action-next">Next step: ${esc(aField(a, 'next'))}</div>` : ''}
+    ${S.suggestions.filter(s => s.actionId === id).map(suggestionBox).join('')}
+    <div class="field"><label>Set status (manual override)</label><div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${STATUSES.map(s => `<button class="btn ${a.status === s ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="closeModal();setStatus('${id}','${s}')">${s}</button>`).join('')}</div></div>
+    ${e ? `<div class="lbl">Source: <span class="link" onclick="closeModal();openEmail('${e.id}')">“${esc(e.subject)}” — ${esc(e.from)}</span></div>` : '<div class="lbl">Created manually (no source email)</div>'}`,
+    `<button class="btn btn-secondary btn-sm" onclick="closeModal();openAction('${id}')">Open in Action Centre</button><button class="btn btn-primary btn-sm" onclick="closeModal()">Close</button>`);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   5. PROJECT CENTRE
+   ════════════════════════════════════════════════════════════════ */
+function projStats(pid) {
+  const em = visibleEmails().filter(e => pid === null ? !e.project : e.project === pid);
+  const ac = S.actions.filter(a => pid === null ? !a.project : a.project === pid);
+  const open = ac.filter(isOpen);
+  return { em, ac, p1: em.filter(e => e.p === 1).length, open: open.length, overdue: open.filter(a => a.status === 'Overdue').length };
+}
+function vProjects() {
+  const rows = [...S.projects.map(p => ({ ...p })), { id:null, name:'Unassigned', icon:'📥', desc:'Emails and actions not yet linked to a project' }];
+  const sel = ui.selProject;
+  const html = `
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;">
+    <span class="lbl">${S.projects.length} active projects · auto-grouped from emails (simulated) · reassign emails here or in the reader</span>
+  </div>
+  <div class="card mb">
+    ${rows.map(p => { const s = projStats(p.id); const key = p.id ?? '__none';
+      return `<div class="proj-item ${sel === key ? 'sel' : ''}" onclick="ui.selProject = ui.selProject === '${key}' ? null : '${key}';render()">
+        <div class="proj-icon">${p.icon}</div>
+        <div style="min-width:0"><div class="proj-name">${esc(p.name)}</div><div class="proj-desc">${esc(p.desc)}</div></div>
+        <div class="proj-stats">
+          <div class="proj-stat"><div class="proj-stat-v ${s.p1 ? 'red' : ''}">${s.p1}</div><div class="proj-stat-l">P1 emails</div></div>
+          <div class="proj-stat"><div class="proj-stat-v ${s.open ? 'amber' : ''}">${s.open}</div><div class="proj-stat-l">Open actions</div></div>
+          <div class="proj-stat"><div class="proj-stat-v ${s.overdue ? 'red' : ''}">${s.overdue}</div><div class="proj-stat-l">Overdue</div></div>
+          <div class="proj-stat"><div class="proj-stat-v">${s.em.length}</div><div class="proj-stat-l">Emails</div></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="margin-left:12px;">${sel === key ? 'Hide' : 'View →'}</button>
+      </div>`; }).join('')}
+  </div>
+  ${sel ? projectDetail(sel === '__none' ? null : sel) : ''}`;
+  return { html, sub:`${S.projects.length} active projects`, after:() => sel && document.getElementById('proj-detail')?.scrollIntoView({ block:'nearest' }) };
+}
+function projectDetail(pid) {
+  const p = pid ? proj(pid) : { name:'Unassigned', icon:'📥' };
+  const s = projStats(pid);
+  const opts = cur => `<option value="">Unassigned</option>` + S.projects.map(x => `<option value="${x.id}" ${cur === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  return `<div class="card" id="proj-detail">
+    <div class="card-header"><span style="font-size:16px">${p.icon}</span><div class="card-title">${esc(p.name)}</div>
+      ${pid ? `<div style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="projectModal('${pid}')">Rename / edit</button><button class="btn btn-secondary btn-sm" onclick="mergeModal('${pid}')">Merge into…</button></div>` : ''}
+    </div>
+    <div class="two-col" style="margin:0;gap:0">
+      <div style="border-right:1px solid var(--border)">
+        <div class="row" style="background:var(--surface)"><strong>Actions (${s.ac.length})</strong></div>
+        ${sortActions(s.ac).map(a => `<div class="row">${pb(a.p, false, true)}<span class="grow link" onclick="openAction('${a.id}')">${esc(a.title)}</span>${sb(a.status)}
+          <select class="sel" onchange="reassignAction('${a.id}',this.value)" title="Reassign project">${opts(a.project)}</select></div>`).join('') || '<div class="empty">No actions</div>'}
+      </div>
+      <div>
+        <div class="row" style="background:var(--surface)"><strong>Emails (${s.em.length})</strong></div>
+        ${s.em.sort(byTimeDesc).map(e => `<div class="row">${pb(e.p, false, true)}<span class="grow link" onclick="openEmail('${e.id}')">${esc(e.subject)}</span><span class="lbl">${fmtWhen(e.at)}</span>
+          <select class="sel" onchange="setEmailProject('${e.id}',this.value)" title="Reassign project">${opts(e.project)}</select></div>`).join('') || '<div class="empty">No emails</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+function reassignAction(id, v) { const a = action(id); a.project = v || null; log(a, `Project reassigned to ${projName(a.project)} (you)`); save(); render(); toast('Action reassigned', 'ok'); }
+function projectModal(pid) {
+  const p = pid ? proj(pid) : { name:'', desc:'', icon:'📁' };
+  const icons = ['📁','🔧','🌐','🔐','💰','📊','🚀','🧪','🏛️','🤝'];
+  modal(pid ? 'Edit project' : 'New project', `
+    <div class="field"><label>Name</label><input class="inp" id="pm-name" value="${esc(p.name)}" placeholder="e.g. Records Migration"></div>
+    <div class="field"><label>Description</label><input class="inp" id="pm-desc" value="${esc(p.desc)}"></div>
+    <div class="field"><label>Icon</label><select class="sel" id="pm-icon">${icons.map(i => `<option ${p.icon === i ? 'selected' : ''}>${i}</option>`).join('')}</select></div>`,
+    `<button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-sm" onclick="saveProject(${pid ? `'${pid}'` : 'null'})">${pid ? 'Save' : 'Create project'}</button>`);
+  setTimeout(() => document.getElementById('pm-name')?.focus(), 20);
+}
+function saveProject(pid) {
+  const name = document.getElementById('pm-name').value.trim();
+  if (!name) { toast('Project name is required', 'err'); return; }
+  const desc = document.getElementById('pm-desc').value.trim(), icon = document.getElementById('pm-icon').value;
+  if (pid) Object.assign(proj(pid), { name, desc, icon });
+  else { const id = 'p' + Date.now(); S.projects.push({ id, name, desc, icon }); ui.selProject = id; }
+  save(); closeModal(); render(); toast(pid ? 'Project updated' : 'Project created', 'ok');
+}
+function mergeModal(pid) {
+  const others = S.projects.filter(p => p.id !== pid);
+  modal(`Merge “${esc(projName(pid))}”`, `
+    <div>All emails and actions will move to the selected project, and “${esc(projName(pid))}” will be removed.</div>
+    <div class="field"><label>Merge into</label><select class="sel" id="mm-target">${others.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>`,
+    `<button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-sm" onclick="doMerge('${pid}')">Merge</button>`);
+}
+function doMerge(pid) {
+  const t = document.getElementById('mm-target').value, from = projName(pid);
+  S.emails.forEach(e => { if (e.project === pid) e.project = t; });
+  S.actions.forEach(a => { if (a.project === pid) { a.project = t; log(a, `Project merged: ${from} → ${projName(t)}`); } });
+  S.projects = S.projects.filter(p => p.id !== pid);
+  ui.selProject = t; save(); closeModal(); render(); toast(`Merged ${from} into ${projName(t)}`, 'ok');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   6. SEARCH / AI (simulated)
+   ════════════════════════════════════════════════════════════════ */
+const STOP = new Set('a an the and or of for to in on at is are was were be what whats what\'s which who how do does did i me my mine have has had any all show list from with this that these those week today please tell about there status'.split(' '));
+const ENTITIES = {
+  dmp:['dmp','data management','techcorp','datastream','vendor contract','sla'], portal:['portal','go-live','go live','golive'],
+  audit:['audit','encryption','security','aes'], budget:['budget','finance','fy2027','cost'],
+};
+function detectProject(q) { for (const [id, words] of Object.entries(ENTITIES)) if (words.some(w => q.includes(w)) && proj(id)) return id; return null; }
+function terms(q) { return q.toLowerCase().replace(/[^a-z0-9\- ]/g, ' ').split(/\s+/).filter(t => t.length > 2 && !STOP.has(t)); }
+function keywordSearch(q, extraIds = []) {
+  const ts = terms(q);
+  const scored = visibleEmails().map(e => {
+    const hay = (e.subject + ' ' + e.from + ' ' + projName(e.project) + ' ' + e.body.join(' ').replace(/<[^>]+>/g, '')).toLowerCase();
+    let score = ts.reduce((s, t) => s + (hay.includes(t) ? (e.subject.toLowerCase().includes(t) ? 3 : 1) : 0), 0);
+    if (extraIds.includes(e.id)) score += 5;
+    return { e, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score || byTimeDesc(a.e, b.e));
+  return { ts, results: scored.map(x => x.e) };
+}
+function highlight(text, ts) {
+  let out = esc(text);
+  ts.forEach(t => { out = out.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); });
+  return out;
+}
+function excerpt(e, ts) {
+  const plain = e.body.join(' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const low = plain.toLowerCase(); let i = -1;
+  for (const t of ts) { i = low.indexOf(t); if (i >= 0) break; }
+  const start = Math.max(0, i - 60);
+  return (start > 0 ? '…' : '') + plain.slice(start, start + 170) + '…';
+}
+function conversational(q) {
+  const ql = q.toLowerCase(), pid = detectProject(ql);
+  let items = [], intro = '', all = S.actions.filter(a => !pid || a.project === pid);
+  const pn = pid ? ` for <strong>${esc(projName(pid))}</strong>` : '';
+  if (/approv|sign.?off/.test(ql)) {
+    items = all.filter(a => isOpen(a) && a.type === 'approval');
+    const related = all.filter(a => isOpen(a) && a.type === 'followup' && !items.includes(a));
+    intro = `There ${items.length === 1 ? 'is' : 'are'} <strong>${items.length} pending approval${items.length === 1 ? '' : 's'}</strong>${pn} requiring your sign-off${related.length ? `, plus ${related.length} related vendor follow-up${related.length > 1 ? 's' : ''} (no approval from you, but action recommended)` : ''}:`;
+    items = items.concat(related);
+  } else if (/decision|decide/.test(ql)) {
+    items = all.filter(a => isOpen(a) && (a.type === 'decision' || a.type === 'approval'));
+    intro = `<strong>${items.length} decision${items.length === 1 ? '' : 's'}</strong>${pn} are waiting on you:`;
+  } else if (/vendor|follow.?up|chase|awaiting|waiting/.test(ql)) {
+    items = all.filter(a => isOpen(a) && (a.type === 'followup' || a.status === 'Awaiting Response'));
+    intro = `You have <strong>${items.length} follow-up${items.length === 1 ? '' : 's'}</strong>${pn} where you are waiting on others:`;
+  } else if (/commit|promis|owe/.test(ql)) {
+    const who = /finance/.test(ql) ? 'finance' : /cio|john/.test(ql) ? 'cio' : null;
+    items = S.actions.filter(a => isOpen(a) && (a.type === 'commitment' || a.type === 'approval') && (!who || (who === 'finance' ? a.project === 'budget' : a.project === 'portal')));
+    if (who === 'finance') items = items.concat(S.actions.filter(a => isOpen(a) && a.project === 'budget' && !items.includes(a)));
+    intro = `Based on your emails, you have <strong>${items.length} open commitment${items.length === 1 ? '' : 's'}</strong>${who === 'finance' ? ' related to Finance' : who === 'cio' ? ' to the CIO' : ''}:`;
+  } else if (/outstanding|pending|overdue|open|last week|to.?do/.test(ql)) {
+    items = all.filter(isOpen);
+    if (/last week/.test(ql)) items = items.filter(a => D(a.received) < sod(addDays(now(), -((now().getDay() + 6) % 7))));
+    intro = `<strong>${items.length} outstanding item${items.length === 1 ? '' : 's'}</strong>${pn}${/last week/.test(ql) ? ' carried over from last week' : ''} (${items.filter(a => a.status === 'Overdue').length} overdue):`;
+  } else if (/summar|update|status|progress|what.?s happening/.test(ql) && pid) {
+    const s = projStats(pid), latest = s.em.sort(byTimeDesc)[0];
+    items = sortActions(s.ac.filter(isOpen));
+    intro = `<strong>${esc(projName(pid))} update:</strong> ${s.em.length} emails, ${items.length} open actions (${s.overdue} overdue). Latest: “${esc(latest?.subject || '—')}” from ${esc(latest?.from || '—')}. Open items:`;
+  }
+  if (!intro) return null;
+  items = sortActions(items);
+  const srcIds = [...new Set(items.map(a => a.emailId).filter(Boolean))];
+  const body = items.length ? `<ol>${items.map(a => {
+    const e = a.emailId && email(a.emailId);
+    return `<li><strong>${esc(a.title)}</strong> — ${esc(e ? e.from : 'manual')} · ${sb(a.status)} · due ${esc(deadlineInfo(a).text)}. ${esc(aField(a, 'next') || '')}</li>`; }).join('')}</ol>` : '<p>Nothing found.</p>';
+  const sources = srcIds.length ? `<div style="margin-top:6px"><span class="lbl">Sources: </span>${srcIds.map(id => { const e = email(id); return `<span class="src" onclick="openEmail('${id}')">📧 ${esc(baseSubject(e.subject))} · ${esc(e.from)}, ${fmtWhen(e.at)}</span>`; }).join('')}</div>` : '';
+  return { html: intro + body + sources, srcIds };
+}
+function runSearch() { ui.q = document.getElementById('q').value; ui.searched = true; render(); }
+function vSearch() {
+  const q = ui.q.trim();
+  let aiHtml = '', results = [], ts = [];
+  if (q) {
+    const ans = ui.qMode === 'ask' ? conversational(q) : null;
+    const ks = keywordSearch(q, ans?.srcIds || []); results = ks.results; ts = ks.ts;
+    if (ui.qMode === 'ask') {
+      aiHtml = ans ? ans.html
+        : results.length ? `I couldn't map that to a specific intent, but found <strong>${results.length} matching email${results.length > 1 ? 's' : ''}</strong>. The most relevant is “${esc(results[0].subject)}” from ${esc(results[0].from)}: ${esc(results[0].ai.summary)} <div style="margin-top:6px"><span class="src" onclick="openEmail('${results[0].id}')">📧 Open source email</span></div>`
+        : 'No matching emails or actions found. Try a project name, a sender, or ask about approvals, decisions, follow-ups or commitments.';
+    }
+  }
+  const examples = ['What are the pending approvals for DMP this week?', 'What\'s outstanding from last week?', 'Show vendor follow-ups', 'What decisions are pending?', 'Summarise Q4 Audit emails', 'What commitments have I made to Finance?'];
+  const html = `
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input id="q" class="search-input" value="${esc(ui.q)}" placeholder="Ask a question or type keywords…" onkeydown="if(event.key==='Enter')runSearch()">
+    <button class="btn btn-primary" onclick="runSearch()">${ui.qMode === 'ask' ? 'Ask' : 'Search'}</button>
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:14px;align-items:center">
+    <span class="lbl">Mode:</span>
+    <span class="chip ${ui.qMode === 'ask' ? 'on' : ''}" onclick="ui.qMode='ask';render()">✦ Conversational</span>
+    <span class="chip ${ui.qMode === 'kw' ? 'on' : ''}" onclick="ui.qMode='kw';render()">Keyword</span>
+    <span class="lbl" style="margin-left:auto">AI mode: ${S.settings.aiMode === 'local' ? 'Local model (simulated)' : 'Cloud (simulated — requires approval)'}</span>
+  </div>
+  ${q && ui.qMode === 'ask' ? `<div class="ai-box"><div class="ai-label">✦ AI ANSWER ${S.settings.labelAI ? '· SIMULATED ' : ''}· REFERENCES ORIGINAL EMAILS</div><div class="ai-text">${aiHtml}</div></div>` : ''}
+  ${q ? `<div class="card mb"><div class="card-header"><div class="card-title">Matching emails — ${results.length} result${results.length === 1 ? '' : 's'}</div></div>
+    ${results.slice(0, 8).map(e => `<div class="result-item" onclick="openEmail('${e.id}')">
+      <div class="result-title">${highlight(e.subject, ts)}</div>
+      <div class="result-excerpt">${highlight(excerpt(e, ts), ts)}</div>
+      <div class="result-meta">${pb(e.p, false, true)}<span>${esc(e.from)} · ${fmtWhen(e.at)}</span><span>📁 ${esc(projName(e.project))}</span></div>
+    </div>`).join('') || '<div class="empty">No emails match</div>'}</div>` : ''}
+  <div><div class="lbl" style="margin-bottom:7px">Try asking:</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">${examples.map(x => `<span class="chip" onclick="ui.q=this.textContent;ui.qMode='ask';render()">${esc(x)}</span>`).join('')}</div></div>`;
+  return { html, sub:'Keyword and conversational search · answers cite source emails' };
+}
+
+/* ════════════════════════════════════════════════════════════════
+   7. REPORTS
+   ════════════════════════════════════════════════════════════════ */
+function reportPeriod() {
+  const n = now(), mon = sod(addDays(n, -((n.getDay() + 6) % 7)));
+  if (ui.reportPeriod === 'today') return { from: sod(n), to: addDays(sod(n), 1), label: fmtDayY(n) };
+  if (ui.reportPeriod === 'week') return { from: mon, to: addDays(mon, 5), label: `Week of ${fmtDay(mon)} – ${fmtDayY(addDays(mon, 4))}` };
+  if (ui.reportPeriod === 'last7') return { from: sod(addDays(n, -6)), to: addDays(sod(n), 1), label: `${fmtDay(addDays(n, -6))} – ${fmtDayY(n)}` };
+  const f = sod(D(ui.rFrom + 'T00:00')), t = addDays(sod(D(ui.rTo + 'T00:00')), 1);
+  return { from: f, to: t, label: `${fmtDay(f)} – ${fmtDayY(addDays(t, -1))}` };
+}
+function buildReport() {
+  const { from, to, label } = reportPeriod(), n = now();
+  const inP = iso => iso && D(iso) >= from && D(iso) < to;
+  const em = visibleEmails().filter(e => inP(e.at));
+  const open = sortActions(openActions());
+  const completed = S.actions.filter(a => a.status === 'Completed' && inP(a.completedAt));
+  const key = open.filter(a => a.p === 1 || a.status === 'Overdue');
+  const decisions = open.filter(a => a.type === 'decision' || a.type === 'approval');
+  const follow = open.filter(a => a.status === 'Awaiting Response' || a.type === 'followup');
+  const upcoming = open.filter(a => a.deadline && D(a.deadline) >= n).sort((a, b) => D(a.deadline) - D(b.deadline)).slice(0, 6);
+  const focus = open.slice(0, 3);
+  const ref = a => { const e = a.emailId && email(a.emailId); return e ? ` <span class="report-ref">[ref: ${esc(e.from)}, ${fmtWhen(e.at)}]</span>` : ''; };
+  const li = s => `<div class="report-li"><span>${s}</span></div>`;
+  const sec = (h, rows) => `<div class="report-sec"><div class="report-sec-h">${h}</div>${rows.length ? rows.join('') : li('<em>None</em>')}</div>`;
+  const weekly = ui.reportType === 'weekly';
+  const projUpdates = S.projects.map(p => {
+    const pe = em.filter(e => e.project === p.id), pa = open.filter(a => a.project === p.id), pc = completed.filter(a => a.project === p.id);
+    if (!pe.length && !pa.length && !pc.length) return null;
+    return li(`<strong>${esc(p.name)}</strong> — ${pe.length} email${pe.length === 1 ? '' : 's'} in period, ${pa.length} open action${pa.length === 1 ? '' : 's'}${pc.length ? `, ${pc.length} completed` : ''}. ${pa[0] ? 'Top item: ' + esc(pa[0].title) + '.' : ''}`);
+  }).filter(Boolean);
+  return `
+  <div class="report-h">
+    <div class="report-title">${weekly ? 'Weekly Management Summary' : 'Daily Management Briefing'}</div>
+    <div class="report-meta">Malvin Lim · Senior Data Engineer, AES Team · ${esc(label)} · generated ${fmtTime(n)}</div>
+    <div class="report-ai-tag">AI GENERATED · SIMULATED · FICTIONAL DATA · DRAFT FOR REVIEW ONLY</div>
+  </div>
+  ${sec('Priority Summary', [
+    li(`${em.length} emails in period (${[1,2,3,4,5].map(p => `P${p}: ${em.filter(e => e.p === p).length}`).join(', ')}); ${S.emails.filter(e => isHidden(e) && inP(e.at)).length} filtered as newsletter/spam/duplicate`),
+    li(`${open.length} open actions — ${open.filter(a => a.p === 1).length} P1, ${open.filter(a => a.status === 'Overdue').length} overdue, ${follow.length} awaiting others`),
+    li(`${completed.length} action${completed.length === 1 ? '' : 's'} completed in period${completed.length ? ': ' + completed.map(a => esc(a.short || a.title)).join('; ') : ''}`),
+  ])}
+  ${sec('Key Issues', key.map(a => li(`<strong>${esc(projName(a.project))}</strong> — ${esc(a.title)}. ${esc(aField(a, 'summary') || '')} ${a.status === 'Overdue' ? '<strong style="color:var(--p1)">Overdue.</strong>' : ''}${ref(a)}`)))}
+  ${weekly ? sec('Project Updates', projUpdates) : ''}
+  ${sec('Decisions Required', decisions.map(a => li(`${esc(a.title)} — ${esc(deadlineInfo(a).text)}${ref(a)}`)))}
+  ${sec('Follow-ups', follow.map(a => li(`${esc(a.title)} — ${a.awaitingSince ? `awaiting ${workingDaysSince(a.awaitingSince)} working days` : esc(a.status)}${ref(a)}`)))}
+  ${sec('Upcoming Deadlines', upcoming.map(a => li(`${esc(a.title)} — ${fmtWhenLong(a.deadline)}`)))}
+  ${!weekly ? sec('Project Updates', projUpdates) : ''}
+  ${sec('Recommended Focus', focus.map((a, i) => li(`${['Immediate', 'Next', 'Then'][i]}: ${esc(aField(a, 'next') || a.title)}`)))}`;
+}
+function vReports() {
+  const html = `
+  <div style="display:flex;gap:7px;margin-bottom:14px;align-items:center;flex-wrap:wrap;">
+    <button class="btn ${ui.reportType === 'daily' ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="ui.reportType='daily';ui.reportPeriod='today';render()">Daily briefing</button>
+    <button class="btn ${ui.reportType === 'weekly' ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="ui.reportType='weekly';ui.reportPeriod='week';render()">Weekly summary</button>
+    <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <span class="lbl">Period:</span>
+      <select class="sel" onchange="ui.reportPeriod=this.value;render()">
+        <option value="today" ${ui.reportPeriod === 'today' ? 'selected' : ''}>Today — ${fmtDayY(now())}</option>
+        <option value="week" ${ui.reportPeriod === 'week' ? 'selected' : ''}>This week</option>
+        <option value="last7" ${ui.reportPeriod === 'last7' ? 'selected' : ''}>Last 7 days</option>
+        <option value="custom" ${ui.reportPeriod === 'custom' ? 'selected' : ''}>Custom range…</option>
+      </select>
+      ${ui.reportPeriod === 'custom' ? `<input type="date" class="sel" value="${ui.rFrom}" onchange="ui.rFrom=this.value;render()"><span class="lbl">to</span><input type="date" class="sel" value="${ui.rTo}" onchange="ui.rTo=this.value;render()">` : ''}
+      <button class="btn btn-secondary btn-sm" onclick="exportWord()">⬇ Export Word</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportPDF()">⬇ Export PDF</button>
+    </div>
+  </div>
+  <div class="report-preview" id="report-doc">${buildReport()}</div>`;
+  return { html, sub:'Daily and weekly management briefings · generated from current tasks and emails' };
+}
+const REPORT_CSS = `body{font-family:Segoe UI,Arial,sans-serif;color:#1A202C;max-width:760px;margin:24px auto;font-size:12.5px}
+.report-h{border-bottom:2px solid #0A1929;padding-bottom:10px;margin-bottom:16px}.report-title{font-size:18px;font-weight:800;color:#0A1929}
+.report-meta{font-size:11px;color:#718096}.report-ai-tag{font-size:9px;font-weight:700;color:#6D28D9;margin-top:5px}
+.report-sec{margin-bottom:16px}.report-sec-h{font-size:13px;font-weight:700;color:#0A1929;border-bottom:1px solid #E2E8F0;padding-bottom:4px;margin-bottom:6px}
+.report-li{padding:3px 0 3px 14px;position:relative}.report-li:before{content:'•';position:absolute;left:0;color:#2460A7}
+.report-ref{font-size:10px;color:#718096}.sb{font-size:10px;padding:1px 6px;border-radius:8px;background:#EEF}`;
+function reportFile() { const t = ui.reportType === 'weekly' ? 'Weekly_Summary' : 'Daily_Briefing'; return `${t}_${dateOnly(reportPeriod().from)}`; }
+function exportWord() {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>${REPORT_CSS}</style></head><body>${buildReport()}</body></html>`;
+  const url = URL.createObjectURL(new Blob(['﻿', html], { type:'application/msword' }));
+  const a = document.createElement('a'); a.href = url; a.download = reportFile() + '.doc'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Word document generated (prototype export)', 'ok');
+}
+function exportPDF() {
+  const w = window.open('', '_blank');
+  if (!w) { toast('Pop-up blocked — allow pop-ups to export PDF', 'err'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${reportFile()}</title><style>${REPORT_CSS}</style></head><body>${buildReport()}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+  toast('Print dialog opened — choose “Save as PDF”', 'ok');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   8. SETTINGS
+   ════════════════════════════════════════════════════════════════ */
+const tg = (on, js) => `<button class="toggle ${on ? '' : 'off'}" onclick="${js}" aria-pressed="${on}"></button>`;
+function vSettings() {
+  const st = S.settings;
+  const builtin = S.rules.filter(r => r.builtin), custom = S.rules.filter(r => !r.builtin);
+  const html = `
+  <div class="two-col" style="align-items:start;">
+    <div>
+      <div class="card mb">
+        <div class="card-header"><div class="card-title">Priority Rules</div><span class="lbl" style="margin-left:auto">Applied to incoming emails on refresh</span></div>
+        ${builtin.map(r => `<div class="setting-row"><div class="setting-label"><div class="setting-label-t">${esc(r.name)}</div><div class="setting-label-d">${esc(r.desc)}</div></div>${tg(r.on, `toggleRule('${r.id}')`)}</div>`).join('')}
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Priority override learning</div><div class="setting-label-d">Learn from manual priority and project corrections</div></div>${tg(st.learning, `setSetting('learning', !S.settings.learning)`)}</div>
+      </div>
+      <div class="card mb">
+        <div class="card-header"><div class="card-title">Custom sender / keyword / project rules</div><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="ruleModal()">+ Add rule</button></div>
+        ${custom.length ? `<table class="simple"><tr><th>On</th><th>Type</th><th>Match</th><th>Effect</th><th></th></tr>
+          ${custom.map(r => `<tr><td>${tg(r.on, `toggleRule('${r.id}')`)}</td><td>${esc(r.kind)}</td><td>${esc(r.match)}</td><td>${r.mode === 'escalate' ? 'Raise one level' : (r.mode === 'atLeast' ? 'At least ' : 'Set ') + 'P' + r.p}</td><td><button class="btn btn-secondary btn-sm" onclick="deleteRule('${r.id}')">Remove</button></td></tr>`).join('')}</table>` : '<div class="empty">No custom rules</div>'}
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Refresh &amp; Date Range</div></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Auto-refresh interval</div><div class="setting-label-d">Also refreshes on opening and on manual request</div></div>
+          <select class="sel" onchange="setSetting('refreshMins', +this.value)">${[[15,'Every 15 minutes'],[5,'Every 5 minutes'],[30,'Every 30 minutes'],[0,'Manual only']].map(([v, l]) => `<option value="${v}" ${st.refreshMins === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Default date range</div><div class="setting-label-d">What the Email Reader shows</div></div>
+          <select class="sel" onchange="setSetting('range', this.value)">${[['default','Today + all outstanding actions'],['7d','Last 7 days'],['30d','Last 30 days'],['all','All dates']].map(([v, l]) => `<option value="${v}" ${st.range === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Simulate refresh failure</div><div class="setting-label-d">Demo: next refresh fails; existing tasks are kept</div></div>${tg(st.simulateFailure, `setSetting('simulateFailure', !S.settings.simulateFailure)`)}</div>
+      </div>
+    </div>
+    <div>
+      <div class="card mb">
+        <div class="card-header"><div class="card-title">Notifications</div><span class="lbl" style="margin-left:auto">Only while the app is open</span></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Desktop notifications</div><div class="setting-label-d">OS notification for new P1 emails on refresh${'Notification' in window ? ` · browser permission: ${Notification.permission}` : ''}</div></div>${tg(st.notifyDesktop, 'toggleDesktop()')}</div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Deadline reminders</div><div class="setting-label-d">Remind 24 h before an action deadline</div></div>${tg(st.notifyDeadline, `setSetting('notifyDeadline', !S.settings.notifyDeadline)`)}</div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Overdue reminders</div><div class="setting-label-d">Daily reminder for overdue action items</div></div>${tg(st.notifyOverdue, `setSetting('notifyOverdue', !S.settings.notifyOverdue)`)}</div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Awaiting response</div><div class="setting-label-d">Remind after 3 working days with no reply</div></div>${tg(st.notifyAwaiting, `setSetting('notifyAwaiting', !S.settings.notifyAwaiting)`)}</div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">P3–P5 emails</div><div class="setting-label-d">Silent — shown on the dashboard only (fixed in prototype)</div></div><span class="tag">Silent</span></div>
+      </div>
+      <div class="card mb">
+        <div class="card-header"><div class="card-title">AI Mode</div></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">AI processing mode</div><div class="setting-label-d">Local model by default; cloud only when approved by the organisation</div></div>
+          <select class="sel" onchange="setSetting('aiMode', this.value)"><option value="local" ${st.aiMode === 'local' ? 'selected' : ''}>Local model (default)</option><option value="cloud" ${st.aiMode === 'cloud' ? 'selected' : ''}>Cloud AI (requires IT approval)</option></select></div>
+        ${st.aiMode === 'cloud' ? '<div class="warn">⚠ Cloud AI must be explicitly approved by the organisation before any work email content is sent. In this prototype nothing is sent anywhere.</div>' : ''}
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Label all AI suggestions</div><div class="setting-label-d">Mark AI output as simulated / AI-generated</div></div>${tg(st.labelAI, `setSetting('labelAI', !S.settings.labelAI)`)}</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Appearance &amp; Data</div></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Theme</div></div>
+          <select class="sel" onchange="setSetting('theme', this.value)">${[['light','Light (default)'],['dark','Dark'],['system','System']].map(([v, l]) => `<option value="${v}" ${st.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Learned preferences</div><div class="setting-label-d">${S.learned.length} learned from manual corrections — view, edit or reset</div></div><button class="btn btn-secondary btn-sm" onclick="learnedModal()">Manage →</button></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Stored data</div><div class="setting-label-d">Summaries, actions, deadlines, projects, statuses and email references — kept in this browser only. Full bodies and attachments are not retained in the live design.</div></div></div>
+        <div class="setting-row"><div class="setting-label"><div class="setting-label-t">Reset demo data</div><div class="setting-label-d">Restore the original fictional emails, tasks and settings</div></div><button class="btn btn-danger btn-sm" onclick="resetDemo()">Reset</button></div>
+      </div>
+    </div>
+  </div>`;
+  return { html, sub:'Priority rules, preferences, notifications and AI mode' };
+}
+function setSetting(k, v) { S.settings[k] = v; save(); if (k === 'refreshMins') setupTimer(); render(); }
+function toggleRule(id) { const r = S.rules.find(x => x.id === id); r.on = !r.on; save(); render(); }
+function deleteRule(id) { S.rules = S.rules.filter(x => x.id !== id); save(); render(); toast('Rule removed', 'ok'); }
+function toggleDesktop() {
+  const on = !S.settings.notifyDesktop;
+  if (on && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => render());
+  setSetting('notifyDesktop', on);
+}
+function ruleModal() {
+  modal('Add priority rule', `
+    <div class="grid2">
+      <div class="field"><label>Type</label><select class="sel" id="rm-kind" style="width:100%"><option value="sender">Sender contains</option><option value="keyword">Keyword in subject/body</option><option value="project">Project name contains</option></select></div>
+      <div class="field"><label>Effect</label><select class="sel" id="rm-mode" style="width:100%"><option value="set">Set priority to</option><option value="atLeast">At least</option><option value="escalate">Raise one level</option></select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Match (comma-separated)</label><input class="inp" id="rm-match" placeholder="e.g. Director, steering committee"></div>
+      <div class="field"><label>Priority</label><select class="sel" id="rm-p" style="width:100%">${[1,2,3,4,5].map(p => `<option value="${p}">P${p} · ${PRI[p]}</option>`).join('')}</select></div>
+    </div>`, `<button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-sm" onclick="addRule()">Add rule</button>`);
+}
+function addRule() {
+  const match = document.getElementById('rm-match').value.trim();
+  if (!match) { toast('Enter something to match', 'err'); return; }
+  const kind = document.getElementById('rm-kind').value, mode = document.getElementById('rm-mode').value;
+  S.rules.push({ id:'r' + Date.now(), builtin:false, name:`Custom: ${kind} “${match}”`, desc:'', kind, match, mode, p: mode === 'escalate' ? null : +document.getElementById('rm-p').value, on:true });
+  save(); closeModal(); render(); toast('Rule added — applies to new emails on refresh', 'ok');
+}
+function learnedModal() {
+  modal('Learned preferences', `
+    <div class="lbl">Learned from your manual corrections. Applied to new emails on refresh when learning is on.</div>
+    ${S.learned.length ? `<table class="simple"><tr><th>Type</th><th>Match</th><th>Result</th><th>Basis</th><th></th></tr>
+      ${S.learned.map(l => `<tr><td>${esc(l.kind)}</td><td>${esc(l.match)}</td><td>${l.kind.includes('priority')
+        ? `<select class="sel" onchange="editLearned('${l.id}',this.value)">${[1,2,3,4,5].map(p => `<option ${l.value === 'P' + p ? 'selected' : ''}>P${p}</option>`).join('')}</select>`
+        : `<select class="sel" onchange="editLearned('${l.id}',this.value)">${S.projects.map(p => `<option ${l.value === p.name ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`}</td>
+        <td class="lbl">${esc(l.basis)}</td><td><button class="btn btn-secondary btn-sm" onclick="removeLearned('${l.id}')">Remove</button></td></tr>`).join('')}</table>` : '<div class="empty">No learned preferences</div>'}`,
+    `<button class="btn btn-danger btn-sm" onclick="resetLearned()" ${S.learned.length ? '' : 'disabled'}>Reset all</button><button class="btn btn-primary btn-sm" onclick="closeModal()">Done</button>`);
+}
+function editLearned(id, v) { const l = S.learned.find(x => x.id === id); l.value = v; l.basis = 'edited by you'; save(); toast('Preference updated', 'ok'); }
+function removeLearned(id) { S.learned = S.learned.filter(x => x.id !== id); save(); render(); learnedModal(); }
+function resetLearned() { if (!confirm('Reset all learned preferences?')) return; S.learned = []; save(); render(); learnedModal(); toast('Learned preferences reset', 'ok'); }
+function resetDemo() {
+  if (!confirm('Reset all demo data? Your task changes, projects and settings in this prototype will be lost.')) return;
+  S = seed(); save(); setupTimer();
+  Object.assign(ui, { sel:null, expanded:{}, selProject:null, analysed:{}, pf:'all', proj:'all', boardProj:'all', actFilter:'all' });
+  render(); toast('Demo data reset', 'ok');
+}
+
+function applyTheme() {
+  const t = S.settings.theme;
+  const dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+
+/* ════════════════════════════════════════════════════════════════
+   NEW ACTION (manual — work done outside email)
+   ════════════════════════════════════════════════════════════════ */
+function newActionModal() {
+  modal('New action', `
+    <div class="field"><label>Action title</label><input class="inp" id="na-title" placeholder="e.g. Prepare EXCO slide on Portal go-live"></div>
+    <div class="grid2">
+      <div class="field"><label>Priority</label><select class="sel" id="na-p" style="width:100%">${[1,2,3,4,5].map(p => `<option value="${p}" ${p === 3 ? 'selected' : ''}>P${p} · ${PRI[p]}</option>`).join('')}</select></div>
+      <div class="field"><label>Project</label><select class="sel" id="na-proj" style="width:100%"><option value="">Unassigned</option>${S.projects.map(p => `<option value="${p.id}" ${ui.boardProj === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Deadline</label><input type="datetime-local" class="inp" id="na-dl"><div class="hint">Leave blank if unknown — it will show as “Not specified”.</div></div>
+      <div class="field"><label>Status</label><select class="sel" id="na-st" style="width:100%">${STATUSES.filter(s => s !== 'Overdue').map(s => `<option>${s}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label>Next step</label><input class="inp" id="na-next"></div>`,
+    `<button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-sm" onclick="saveNewAction()">Create action</button>`);
+  setTimeout(() => document.getElementById('na-title')?.focus(), 20);
+}
+function saveNewAction() {
+  const title = document.getElementById('na-title').value.trim();
+  if (!title) { toast('Action title is required', 'err'); return; }
+  const dl = document.getElementById('na-dl').value, st = document.getElementById('na-st').value;
+  S.actions.push({ id:'m' + Date.now(), emailId:null, source:'manual', p:+document.getElementById('na-p').value, project:document.getElementById('na-proj').value || null,
+    type:'routine', status:st, title, short:title, deadline: dl || null, received: isoLocal(now()), manual:true,
+    completedAt: st === 'Completed' ? isoLocal(now()) : null, awaitingSince: st === 'Awaiting Response' ? isoLocal(now()) : null,
+    summary:'Created manually (not from an email).', personal:title, next:document.getElementById('na-next').value.trim() || null, risk:null,
+    history:[{ t:isoLocal(now()), text:'Created manually (you)' }] });
+  save(); closeModal(); render(); toast('Action created', 'ok');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MODAL + TOAST
+   ════════════════════════════════════════════════════════════════ */
+function modal(title, body, foot) {
+  document.getElementById('modal-root').innerHTML = `<div class="modal-back" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog">
+    <div class="modal-h">${title}<button class="x" onclick="closeModal()">×</button></div><div class="modal-b">${body}</div><div class="modal-f">${foot}</div></div></div>`;
+}
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+function toast(msg, kind) {
+  const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), kind === 'p1' ? 7000 : 3800);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   BOOT — refresh on opening (reassess only), then auto-refresh
+   ════════════════════════════════════════════════════════════════ */
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => S.settings.theme === 'system' && render());
+reassess(); S.lastRefresh = now().toISOString(); save();
+render(); setupTimer();
+</script>
+</body>
+</html>
